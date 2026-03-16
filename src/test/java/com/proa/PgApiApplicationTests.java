@@ -1,7 +1,7 @@
 package com.proa;
 
 //@SpringBootTest
-class ProaApplicationTests {
+class PgApiApplicationTests {
 
 	//@Test
 	void contextLoads() {

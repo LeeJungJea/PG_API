@@ -15,10 +15,10 @@ import org.springframework.web.servlet.view.tiles3.TilesViewResolver;
 
 
 @SpringBootApplication
-public class ProaApplication implements WebMvcConfigurer {
+public class PgApiApplication implements WebMvcConfigurer {
 
     public static void main(String[] args) {
-        SpringApplication.run(ProaApplication.class, args);
+        SpringApplication.run(PgApiApplication.class, args);
     }
 
 
