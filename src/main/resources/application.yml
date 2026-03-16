@@ -1,0 +1,18 @@
+spring:
+  server:
+    port:8080
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://ep-bitter-sun-a44cor85.us-east-1.aws.neon.tech:5432/verceldb?sslmode=require # &serverTimezone=Asia/Seoul
+    username: default
+    password: 1zGNCST4qeBh
+  thymleaf:
+    enabled: false
+
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+
+server:
+  servlet:
+    encoding:
+      force-response: true

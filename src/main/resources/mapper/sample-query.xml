@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.proa.mapper.SampleMapper">
+    <select id="selectSample" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT admin_nm,
+               role_id,
+               perm_id,
+               admin_id,
+               admin_ip,
+               admin_no
+          FROM admin
+         WHERE admin_id = #{admin_id}
+    </select>
+    <select id="serviceList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT prd_id, ser_iid,ser_nm
+        FROM mst_service
+    </select>
+    <select id="actionList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT  a.ser_id,
+                a.act_id,
+                a.act_nm,
+                a.std_dd,
+                SUBSTRING(a.std_dd,1,4)|| '-' || SUBSTRING(a.std_dd,5,2) || '-' || SUBSTRING(a.std_dd,7,2) as std_dd_disp,
+                a.std_tm,
+                SUBSTRING(a.std_tm,1,2)|| ':' || SUBSTRING(a.std_tm,3,2) || ':' || SUBSTRING(a.std_tm,5,2) as std_tm_disp,
+                a.end_dd,
+                SUBSTRING(a.end_dd,1,4)|| '-' || SUBSTRING(a.end_dd,5,2) || '-' || SUBSTRING(a.end_dd,7,2) as end_dd_disp,
+                a.end_tm,
+                SUBSTRING(a.end_tm,1,2)|| ':' || SUBSTRING(a.end_tm,3,2) || ':' || SUBSTRING(a.end_tm,5,2) as end_tm_disp,
+                COALESCE(a.act_limit_cnt,0) as act_limit_cnt,
+                COALESCE(a.act_join_cnt,0) as act_join_cnt,
+                a.act_status,
+                b.cd_nm as act_status_nm
+          FROM mst_action a, sys_cd b
+         WHERE a.act_status = b.cd_id
+        <if test="act_id != null and act_id != ''">
+            AND act_id = #{act_id, jdbcType=VARCHAR}
+        </if>
+    </select>
+    <select id="eventList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT id,
+        title,
+        description,
+        event_date,
+        created_at,
+        updated_at
+        FROM events
+    </select>
+    <select id="getSvcLimitCnt" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT ser_id,
+        act_id,
+        act_limit_cnt,
+        act_status
+        FROM mst_action
+        WHERE 1=1
+        <if test="ser_id != null and ser_id != ''">
+            AND ser_id = #{ser_id, jdbcType=VARCHAR}
+        </if>
+        <if test="act_id != null and act_id != ''">
+            AND act_id = #{act_id, jdbcType=VARCHAR}
+        </if>
+    </select>
+    <update id="updateEventStatus">
+        UPDATE mst_action
+           SET act_status = #{act_status, jdbcType=VARCHAR}
+         where act_id = #{act_id, jdbcType=INTEGER}
+    </update>
+    <update id="updateActionDetail">
+        UPDATE mst_action
+        SET act_status = #{act_status, jdbcType=VARCHAR}
+        , act_limit_cnt = #{act_limit_cnt, jdbcType=INTEGER}
+        WHERE ser_id = #{ser_id, jdbcType=VARCHAR}
+        AND act_id = #{act_id, jdbcType=VARCHAR}
+    </update>
+</mapper>
