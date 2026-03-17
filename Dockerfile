@@ -14,4 +14,4 @@ RUN gradle clean build -x test
 EXPOSE 8080
 
 # 실행
-CMD ["java", "-jar", "/app/build/libs/proa-0.0.1.war"]
+CMD ["java", "-jar", "/app/build/libs/pg_api-0.0.1.war"]
