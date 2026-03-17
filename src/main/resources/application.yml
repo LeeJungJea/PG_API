@@ -1,5 +1,8 @@
 server:
   port: ${PORT:8080}
+  servlet:
+    encoding:
+      force-response: true
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -11,8 +14,3 @@ spring:
 
 mybatis:
   mapper-locations: classpath:/mapper/*.xml
-
-server:
-  servlet:
-    encoding:
-      force-response: true
