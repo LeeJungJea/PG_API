@@ -1,32 +1,17 @@
 steps:
-  # Docker Build
+  # Docker  # Build the image
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '-t', 
-           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api', 
-           '.']
+    args: ['build', '-t', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-docker-repo/pg-api', '.']
 
-  # Docker Push
+  # Push the image to Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', 
-           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api']
+    args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-docker-repo/pg-api']
 
-  # Update Instance with Container
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: 'gcloud'
-    timeout: 240s
-    args: ['compute', 'instances', 
-           'update-container', 'pg-api',
-           '--container-image', 
-           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api']
-    env:
-      - 'CLOUDSDK_COMPUTE_REGION=us-central1'
-      - 'CLOUDSDK_COMPUTE_ZONE=us-central1-a'
-
-  # Deploy to Cloud Run
+  # Deploy to Cloud Run first
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: 'gcloud'
     args: ['run', 'deploy', 'pg-api',
-           '--image', 'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api',
+           '--image', 'us-central1-docker.pkg.dev/$PROJECT_ID/my-docker-repo/pg-api',
            '--region', 'us-central1',
            '--platform', 'managed',
            '--port', '8080',
@@ -34,3 +19,15 @@ steps:
            '--cpu', '1',
            '--max-instances', '12',
            '--allow-unauthenticated']
+
+  # Update VM Instance with Container
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    timeout: 240s
+    args: ['compute', 'instances', 
+           'update-container', 'pg-api',
+           '--container-image', 
+           'us-central1-docker.pkg.dev/$PROJECT_ID/my-docker-repo/pg-api']
+    env:
+      - 'CLOUDSDK_COMPUTE_REGION=us-central1'
+      - 'CLOUDSDK_COMPUTE_ZONE=us-central1-a'
