@@ -21,3 +21,16 @@ steps:
     env:
       - 'CLOUDSDK_COMPUTE_REGION=us-central1'
       - 'CLOUDSDK_COMPUTE_ZONE=us-central1-a'
+
+  # Deploy to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args: ['run', 'deploy', 'pg-api',
+           '--image', 'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api',
+           '--region', 'us-central1',
+           '--platform', 'managed',
+           '--port', '8080',
+           '--memory', '512Mi',
+           '--cpu', '1',
+           '--max-instances', '12',
+           '--allow-unauthenticated']
