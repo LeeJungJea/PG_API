@@ -2,22 +2,22 @@ steps:
   # Docker Build
   - name: 'gcr.io/cloud-builders/docker'
     args: ['build', '-t', 
-           'us-west1-docker.pkg.dev/rapid-clover-439407-q0/my-docker-repo/myimage', 
+           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api', 
            '.']
 
   # Docker Push
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', 
-           'us-west1-docker.pkg.dev/rapid-clover-439407-q0/my-docker-repo/myimage']
+           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api']
 
-  # Entrypoint, timeout and environment variables
+  # Update Instance with Container
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: 'gcloud'
     timeout: 240s
     args: ['compute', 'instances', 
-           'create-with-container', 'my-vm-name',
+           'update-container', 'pg-api',
            '--container-image', 
-           'us-west1-docker.pkg.dev/rapid-clover-439407-q0/my-docker-repo/myimage']
+           'us-central1-docker.pkg.dev/project-81315aa6-80e4-47d5-a9e/my-docker-repo/pg-api']
     env:
-      - 'CLOUDSDK_COMPUTE_REGION=us-west1'
-      - 'CLOUDSDK_COMPUTE_ZONE=us-west1-a'
+      - 'CLOUDSDK_COMPUTE_REGION=us-central1'
+      - 'CLOUDSDK_COMPUTE_ZONE=us-central1-a'
