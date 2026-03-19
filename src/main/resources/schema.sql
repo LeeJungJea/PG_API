@@ -1,0 +1,10 @@
+-- pg_api: 카카오페이 연동을 위한 payment 테이블 자동 확장 스크립트
+-- aitf 스키마의 payment 테이블을 대상으로 합니다.
+
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS amt BIGINT;
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_id VARCHAR(100);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS approval_url VARCHAR(500);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS cancel_url VARCHAR(500);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS fail_url VARCHAR(500);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
