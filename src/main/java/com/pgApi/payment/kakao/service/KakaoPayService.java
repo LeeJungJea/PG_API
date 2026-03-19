@@ -19,10 +19,8 @@ public class KakaoPayService {
 
     private final ApiUtils apiUtils;
     private final KakaoPayProperties properties;
+    private final KakaoTransactionRepository transactionRepository;
     
-    // 트랜잭션 임시 저장소 (TID 및 클라이언트 Redirect URL 정보 포함)
-    private final Map<String, KakaoTransactionInfo> txCache = new ConcurrentHashMap<>();
-
     /**
      * 결제 준비 (Ready API 호출)
      */
@@ -30,14 +28,14 @@ public class KakaoPayService {
                                     String approvalUrl, String cancelUrl, String failUrl) {
         String url = properties.getBaseUrl() + "/online/v1/payment/ready";
         
-        Map<String, String> headers = Map.of(
-            "Authorization", "SECRET_KEY " + properties.getSecretKey()
-        );
-
-        // 카카오로부터의 콜백은 pg_api의 컨트롤러로 고정 (order_id 포함)
+        // 카카오 서버가 인증 후 여기로 사용자를 리다이렉트 시킵니다.
         String pgApiApproveUrl = properties.getRedirect().getApprovalUrl() + "?order_id=" + orderId;
         String pgApiCancelUrl = properties.getRedirect().getCancelUrl() + "?order_id=" + orderId;
         String pgApiFailUrl = properties.getRedirect().getFailUrl() + "?order_id=" + orderId;
+
+        Map<String, String> headers = Map.of(
+            "Authorization", "SECRET_KEY " + properties.getSecretKey()
+        );
 
         KakaoReadyRequest request = KakaoReadyRequest.builder()
                 .cid(properties.getCid())
@@ -55,18 +53,18 @@ public class KakaoPayService {
         KakaoReadyResponse response = apiUtils.postJson(url, headers, request, KakaoReadyResponse.class);
         
         if (response != null && response.getTid() != null) {
-            // 클라이언트가 넘겨준 최종 리다이렉트 URL 정보를 TID와 함께 캐시
+            // DB에 TID와 클라이언트 리다이렉트 URL 저장 (Stateless 대응)
             KakaoTransactionInfo txInfo = KakaoTransactionInfo.builder()
-                    .tid(response.getTid())
                     .orderId(orderId)
                     .userId(userId)
+                    .tid(response.getTid())
                     .approvalUrl(approvalUrl)
                     .cancelUrl(cancelUrl)
                     .failUrl(failUrl)
                     .build();
             
-            txCache.put(orderId, txInfo);
-            log.info("Payment Ready success: tid={}, client callback stored", response.getTid());
+            transactionRepository.save(txInfo);
+            log.info("Payment Ready success stored in DB: orderId={}, tid={}", orderId, response.getTid());
         }
         
         return response;
@@ -77,7 +75,7 @@ public class KakaoPayService {
      */
     public KakaoApproveResponse approve(String orderId, String pgToken) {
         String url = properties.getBaseUrl() + "/online/v1/payment/approve";
-        KakaoTransactionInfo txInfo = txCache.get(orderId);
+        KakaoTransactionInfo txInfo = transactionRepository.findById(orderId).orElse(null);
         
         if (txInfo == null) {
             log.error("Transaction info not found for orderId: {}", orderId);
@@ -100,11 +98,11 @@ public class KakaoPayService {
     }
 
     public KakaoTransactionInfo getTransactionInfo(String orderId) {
-        return txCache.get(orderId);
+        return transactionRepository.findById(orderId).orElse(null);
     }
 
     public void removeTransactionInfo(String orderId) {
-        txCache.remove(orderId);
+        transactionRepository.deleteById(orderId);
     }
 
     /**
