@@ -25,7 +25,7 @@ public class EventController {
     
     @GetMapping("/join")
     public ResponseEntity<String> login(@RequestHeader("Authorization") String authorizationHeader, @RequestBody LoginRequest request) {
-        String token = authorizationHeader.substring(7); // "Bearer " 부분을 ?�거
+        String token = authorizationHeader.substring(7); // "Bearer " 부분을 ?�거
         String userName = request.getUserName();
         if (jwtUtils.validateToken(token, userName)) {
             String username = jwtUtils.extractUsername(token);

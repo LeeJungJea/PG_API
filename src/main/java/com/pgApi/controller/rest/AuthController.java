@@ -38,20 +38,20 @@ public class AuthController {
 
     @PostMapping("/validate-token")
     public ResponseEntity<String> validateToken(@RequestHeader("Authorization") String token, @RequestBody LoginRequest request) {
-        // Authorization ?¤ë”?ì„œ "Bearer "ë¥??œê±°
+        // Authorization ?ï¿½ë”?ï¿½ì„œ "Bearer "ï¿½??ï¿½ê±°
         String jwtToken = token.substring(7);
         String userName = request.getUserName();
         
         if (jwtUtils.validateToken(jwtToken, userName)) {
-            return ResponseEntity.ok("? í°??? íš¨?©ë‹ˆ??");
+            return ResponseEntity.ok("?ï¿½í°???ï¿½íš¨?ï¿½ë‹ˆ??");
         } else {
-            return ResponseEntity.status(402).body("? í°??? íš¨?˜ì? ?ŠìŠµ?ˆë‹¤.");
+            return ResponseEntity.status(402).body("?ï¿½í°???ï¿½íš¨?ï¿½ï¿½? ?ï¿½ìŠµ?ï¿½ë‹¤.");
         }
     }
 
     @GetMapping("/get-name")
     public ResponseEntity<String> getUsername(@RequestHeader("Authorization") String token) {
-        // Authorization ?¤ë”?ì„œ "Bearer " ?œê±°
+        // Authorization ?ï¿½ë”?ï¿½ì„œ "Bearer " ?ï¿½ê±°
         String jwtToken = token.substring(7);
         String username = jwtUtils.extractUsername(jwtToken);
         

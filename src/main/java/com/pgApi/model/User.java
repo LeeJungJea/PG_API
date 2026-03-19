@@ -8,7 +8,7 @@ import lombok.Setter;
 @Entity
 @Setter
 @Getter
-@Table(name = "users") // ?Œì´ë¸??´ë¦„??"users"ë¡??¤ì •
+@Table(name = "users") // ?ï¿½ì´ï¿½??ï¿½ë¦„??"users"ï¿½??ï¿½ì •
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
