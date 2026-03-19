@@ -1,5 +1,5 @@
 
-package com.proa.utils;
+package com.pgApi.utils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class JwtUtils {
-    private String secretKey = "project_a"; // 비밀키
+    private String secretKey = "project_a"; // 비�???
 
     public String generateToken(String username) {
         Map<String, Object> claims = new HashMap<>();
@@ -23,7 +23,7 @@ public class JwtUtils {
                 .setClaims(claims)
                 .setSubject(subject)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10)) // 10시간
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10)) // 10?�간
                 .signWith(SignatureAlgorithm.HS256, secretKey)
                 .compact();
     }

@@ -1,4 +1,4 @@
-package com.proa.controller.rest;
+package com.pgApi.controller.rest;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.proa.model.LoginRequest;
-import com.proa.utils.JwtUtils;
+import com.pgApi.model.LoginRequest;
+import com.pgApi.utils.JwtUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +25,7 @@ public class EventController {
     
     @GetMapping("/join")
     public ResponseEntity<String> login(@RequestHeader("Authorization") String authorizationHeader, @RequestBody LoginRequest request) {
-        String token = authorizationHeader.substring(7); // "Bearer " 부분을 제거
+        String token = authorizationHeader.substring(7); // "Bearer " 부분을 ?�거
         String userName = request.getUserName();
         if (jwtUtils.validateToken(token, userName)) {
             String username = jwtUtils.extractUsername(token);

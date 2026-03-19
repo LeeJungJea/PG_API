@@ -1,10 +1,10 @@
-package com.proa.service;
+package com.pgApi.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.proa.repository.*;
-import com.proa.model.User;
+import com.pgApi.repository.*;
+import com.pgApi.model.User;
 
 @Service
 public class UserService {

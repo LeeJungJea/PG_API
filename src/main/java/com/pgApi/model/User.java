@@ -1,4 +1,4 @@
-package com.proa.model;
+package com.pgApi.model;
 
 import javax.persistence.*;
 
@@ -8,7 +8,7 @@ import lombok.Setter;
 @Entity
 @Setter
 @Getter
-@Table(name = "users") // 테이블 이름을 "users"로 설정
+@Table(name = "users") // ?�이�??�름??"users"�??�정
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
