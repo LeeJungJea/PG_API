@@ -20,7 +20,8 @@ steps:
            '--memory', '512Mi',
            '--cpu', '1',
            '--max-instances', '12',
-           '--allow-unauthenticated']
+           '--allow-unauthenticated',
+           '--set-env-vars', 'SPRING_PROFILES_ACTIVE=dev']
 
   # Update VM Instance with Container
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
