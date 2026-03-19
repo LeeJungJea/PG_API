@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KakaoPay Test - pg_api</title>
+    <meta charset="UTF-8">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background-color: #f7f8f9; color: #333; }
+        .container { background: white; padding: 30px; border-radius: 12px; max-width: 450px; margin: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h2 { text-align: center; margin-bottom: 25px; color: #1a1a1a; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; }
+        input { width: 100%; padding: 12px; border: 1px solid #e1e4e8; border-radius: 6px; box-sizing: border-box; transition: border-color 0.2s; }
+        input:focus { border-color: #fee500; outline: none; }
+        button { width: 100%; padding: 14px; background-color: #fee500; border: none; border-radius: 6px; font-weight: bold; font-size: 1em; cursor: pointer; margin-top: 10px; transition: background-color 0.2s; }
+        button:hover { background-color: #fada00; }
+        .footer { text-align: center; margin-top: 20px; font-size: 0.85em; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>KakaoPay 단건결제 테스트</h2>
+        <div class="form-group">
+            <label>상품명</label>
+            <input type="text" id="itemName" value="테스트 상품 (커피)">
+        </div>
+        <div class="form-group">
+            <label>결제 금액</label>
+            <input type="number" id="amount" value="1000">
+        </div>
+        <div class="form-group">
+            <label>주문 번호</label>
+            <input type="text" id="orderId" placeholder="ORD-0001">
+        </div>
+        <div class="form-group">
+            <label>사용자 ID</label>
+            <input type="text" id="userId" value="user_01">
+        </div>
+        <button id="payBtn">카카오페이로 결제하기</button>
+        <div class="footer">
+            Powered by pg_api & KakaoPay
+        </div>
+    </div>
+
+    <script>
+        // 초기 주문번호 생성
+        if(!$('#orderId').val()) {
+            $('#orderId').val('ORD-' + new Date().getTime());
+        }
+
+        $('#payBtn').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).text('요청 중...');
+
+            // 현재 페이지의 도메인/포트를 기반으로 결과 페이지 URL 생성
+            const baseUrl = window.location.origin;
+
+            $.post('/api/kakao/pay/ready', {
+                orderId: $('#orderId').val(),
+                userId: $('#userId').val(),
+                itemName: $('#itemName').val(),
+                amount: $('#amount').val(),
+                // 클라이언트가 최종적으로 결과를 받고 싶은 주소를 동적으로 전달
+                approvalUrl: baseUrl + '/test_result.html',
+                cancelUrl: baseUrl + '/test_result.html',
+                failUrl: baseUrl + '/test_result.html'
+            }, function(res) {
+                if (res.next_redirect_pc_url) {
+                    location.href = res.next_redirect_pc_url;
+                } else {
+                    alert('결제 준비 실패: ' + JSON.stringify(res));
+                    btn.prop('disabled', false).text('카카오페이로 결제하기');
+                }
+            }).fail(function(err) {
+                alert('에러 발생: ' + err.responseText);
+                btn.prop('disabled', false).text('카카오페이로 결제하기');
+            });
+        });
+    </script>
+</body>
+</html>

@@ -19,3 +19,13 @@ spring:
 
 mybatis:
   mapper-locations: classpath:/mapper/*.xml
+
+payment:
+  kakao:
+    secret-key: DEVBC0032987786E5FF226710C0CB54B4B16DD1F
+    cid: TC0ONETIME
+    base-url: https://open-api.kakaopay.com
+    redirect:
+      approval-url: http://localhost:8081/api/kakao/pay/approve
+      cancel-url: http://localhost:8081/api/kakao/pay/cancel
+      fail-url: http://localhost:8081/api/kakao/pay/fail

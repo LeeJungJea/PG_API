@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>결제 결과 - pg_api</title>
+    <meta charset="UTF-8">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 50px; text-align: center; background-color: #f7f8f9; color: #333; }
+        .result-container { background: white; padding: 40px; border-radius: 12px; display: inline-block; min-width: 450px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .status-icon { font-size: 60px; margin-bottom: 20px; }
+        h1 { margin: 0 0 10px 0; font-size: 1.8em; }
+        .SUCCESS h1 { color: #28a745; }
+        .FAIL h1, .CANCEL h1 { color: #dc3545; }
+        .details { text-align: left; background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 30px; font-family: monospace; }
+        .details p { margin: 8px 0; border-bottom: 1px solid #eee; padding-bottom: 5px; overflow-wrap: break-word; }
+        .details span { font-weight: bold; color: #555; display: inline-block; width: 100px; }
+        .btn-group { margin-top: 30px; }
+        .btn { display: inline-block; padding: 12px 25px; text-decoration: none; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; }
+        .btn-home { background: #333; color: white; }
+        .btn-cancel { background: #dc3545; color: white; margin-left: 10px; }
+        .btn-cancel:disabled { background: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div id="mainContainer" class="result-container">
+        <div id="icon" class="status-icon"></div>
+        <h1 id="statusText">결제 확인 중...</h1>
+        <p id="msgText"></p>
+        
+        <div class="details" id="details">
+            <!-- Details will be injected here -->
+        </div>
+        
+        <div class="btn-group">
+            <a href="/test_payment.html" class="btn btn-home">테스트 메인으로</a>
+            <button id="cancelBtn" class="btn btn-cancel" style="display:none;">결제 전체 취소하기</button>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const status = urlParams.get('status');
+        const pgId = urlParams.get('pgId');
+        const tid = urlParams.get('tid');
+        const amount = urlParams.get('amount');
+        
+        const container = document.getElementById('mainContainer');
+        const statusText = document.getElementById('statusText');
+        const icon = document.getElementById('icon');
+        const details = document.getElementById('details');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        container.className = 'result-container ' + status;
+        statusText.innerText = '결제 ' + (status === 'SUCCESS' ? '성공' : (status === 'CANCEL' ? '취소' : '실패'));
+        icon.innerText = (status === 'SUCCESS' ? '✅' : (status === 'CANCEL' ? '🌕' : '❌'));
+
+        if (status === 'SUCCESS' && tid && amount) {
+            cancelBtn.style.display = 'inline-block';
+        }
+
+        let detailsHtml = '';
+        urlParams.forEach((value, key) => {
+            detailsHtml += `<p><span>${key}</span> ${value}</p>`;
+        });
+        details.innerHTML = detailsHtml;
+
+        if (status === 'FAIL' && urlParams.get('message')) {
+            document.getElementById('msgText').innerText = urlParams.get('message');
+        }
+
+        // 취소 요청 핸들러
+        $('#cancelBtn').click(function() {
+            if (!confirm('정말 결제를 취소하시겠습니까?')) return;
+            
+            const btn = $(this);
+            btn.prop('disabled', true).text('취소 중...');
+
+            $.post('/api/kakao/pay/cancel-action', {
+                tid: tid,
+                amount: amount
+            }, function(res) {
+                alert('취소가 완료되었습니다. (Status: ' + res.status + ')');
+                location.href = '/test_result.html?pgId=kakao&status=CANCEL&tid=' + tid;
+            }).fail(function(err) {
+                alert('취소 실패: ' + err.responseText);
+                btn.prop('disabled', false).text('결제 전체 취소하기');
+            });
+        });
+    </script>
+</body>
+</html>

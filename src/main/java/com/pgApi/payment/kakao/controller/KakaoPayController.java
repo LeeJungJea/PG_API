@@ -1,0 +1,114 @@
+package com.pgApi.payment.kakao.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
+import com.pgApi.payment.kakao.model.*;
+import com.pgApi.payment.kakao.service.KakaoPayService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 카카오페이 결제 컨트롤러 (Bridge 방식)
+ */
+@Slf4j
+@Controller
+@RequestMapping("/api/kakao/pay")
+@RequiredArgsConstructor
+public class KakaoPayController {
+
+    private final KakaoPayService kakaoPayService;
+
+    /**
+     * 1단계: 결제 준비 (Ready)
+     * 클라이언트(예: one_api)로부터 결제 정보와 결과 리다이렉트 URL을 받습니다.
+     */
+    @PostMapping("/ready")
+    @ResponseBody
+    public KakaoReadyResponse ready(@RequestParam String orderId, 
+                                    @RequestParam String userId, 
+                                    @RequestParam String itemName, 
+                                    @RequestParam int amount,
+                                    @RequestParam(required = false) String approvalUrl,
+                                    @RequestParam(required = false) String cancelUrl,
+                                    @RequestParam(required = false) String failUrl) {
+        log.info("Step 1: Received ready request for Order: {}. Client Callback: {}", orderId, approvalUrl);
+        return kakaoPayService.ready(orderId, userId, itemName, amount, approvalUrl, cancelUrl, failUrl);
+    }
+
+    /**
+     * 2단계: 결제 승인 (Approve) - Callback
+     * 카카오 인증 후 pg_api로 리다이렉트된 주소입니다. 승인 처리 후 클라이언트의 URL로 최종 리다이렉트합니다.
+     */
+    @GetMapping("/approve")
+    public String approve(@RequestParam("order_id") String orderId,
+                          @RequestParam("pg_token") String pgToken) {
+        log.info("Step 2: Approved by user. Token recived for Order: {}", orderId);
+        
+        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
+        // 클라이언트 URL이 없으면 테스트 결과 페이지로 기본값 설정
+        String clientBaseUrl = (txInfo != null && txInfo.getApprovalUrl() != null) 
+                                ? txInfo.getApprovalUrl() : "/test_result.html";
+
+        try {
+            // 카카오 승인 API 호출
+            KakaoApproveResponse response = kakaoPayService.approve(orderId, pgToken);
+            
+            // 클라이언트 리다이렉트 주소 구성 (표준 파라미터 포함)
+            return UriComponentsBuilder.fromUriString(clientBaseUrl)
+                    .queryParam("pgId", "kakao")
+                    .queryParam("status", "SUCCESS")
+                    .queryParam("tid", response.getTid())
+                    .queryParam("orderId", response.getPartnerOrderId())
+                    .queryParam("amount", response.getAmount().getTotal())
+                    .toUriString();
+        } catch (Exception e) {
+            log.error("Final approval failed: {}", e.getMessage());
+            return UriComponentsBuilder.fromUriString(clientBaseUrl)
+                    .queryParam("pgId", "kakao")
+                    .queryParam("status", "FAIL")
+                    .queryParam("message", e.getMessage())
+                    .toUriString();
+        }
+    }
+
+    /**
+     * 사용자가 결제창을 닫거나 취소한 경우
+     */
+    @GetMapping("/cancel")
+    public String cancel(@RequestParam("order_id") String orderId) {
+        log.info("User canceled payment during authorization for order: {}", orderId);
+        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
+        String clientBaseUrl = (txInfo != null && txInfo.getCancelUrl() != null) 
+                                ? txInfo.getCancelUrl() : "/test_result.html";
+        
+        return UriComponentsBuilder.fromUriString(clientBaseUrl)
+                .queryParam("pgId", "kakao")
+                .queryParam("status", "CANCEL")
+                .queryParam("orderId", orderId)
+                .toUriString();
+    }
+
+    /**
+     * 인증 과정에서 오류가 발생한 경우
+     */
+    @GetMapping("/fail")
+    public String fail(@RequestParam("order_id") String orderId) {
+        log.error("Authorization failed for order: {}", orderId);
+        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
+        String clientBaseUrl = (txInfo != null && txInfo.getFailUrl() != null) 
+                                ? txInfo.getFailUrl() : "/test_result.html";
+        
+        return UriComponentsBuilder.fromUriString(clientBaseUrl)
+                .queryParam("pgId", "kakao")
+                .queryParam("status", "FAIL")
+                .queryParam("orderId", orderId)
+                .toUriString();
+    }
+
+    @PostMapping("/cancel-action")
+    @ResponseBody
+    public KakaoCancelResponse cancelAction(@RequestParam String tid, @RequestParam int amount) {
+        return kakaoPayService.cancel(tid, amount);
+    }
+}
