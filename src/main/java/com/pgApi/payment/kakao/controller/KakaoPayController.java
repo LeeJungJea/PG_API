@@ -25,7 +25,7 @@ public class KakaoPayController {
      */
     @PostMapping("/ready")
     @ResponseBody
-    public KakaoReadyResponse ready(@RequestParam String orderId, 
+    public org.springframework.http.ResponseEntity<?> ready(@RequestParam String orderId, 
                                     @RequestParam String userId, 
                                     @RequestParam String itemName, 
                                     @RequestParam int amount,
@@ -33,7 +33,13 @@ public class KakaoPayController {
                                     @RequestParam(required = false) String cancelUrl,
                                     @RequestParam(required = false) String failUrl) {
         log.info("Step 1: Received ready request for Order: {}. Client Callback: {}", orderId, approvalUrl);
-        return kakaoPayService.ready(orderId, userId, itemName, amount, approvalUrl, cancelUrl, failUrl);
+        try {
+            KakaoReadyResponse response = kakaoPayService.ready(orderId, userId, itemName, amount, approvalUrl, cancelUrl, failUrl);
+            return org.springframework.http.ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("Ready request failed: {}", e.getMessage(), e);
+            return org.springframework.http.ResponseEntity.status(500).body("Ready Error: " + e.getMessage());
+        }
     }
 
     /**
