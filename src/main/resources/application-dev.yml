@@ -1,0 +1,10 @@
+# 개발 서버 환경 설정 (GCP Cloud Run)
+server:
+  port: 8080 # Cloud Run은 기본적으로 8080 포트를 사용함
+
+payment:
+  kakao:
+    redirect:
+      approval-url: https://pg-api-199385196072.us-central1.run.app/api/kakao/pay/approve
+      cancel-url: https://pg-api-199385196072.us-central1.run.app/api/kakao/pay/cancel
+      fail-url: https://pg-api-199385196072.us-central1.run.app/api/kakao/pay/fail

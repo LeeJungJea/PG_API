@@ -1,10 +1,11 @@
 server:
-  port: 8081
   servlet:
     encoding:
       force-response: true
 
 spring:
+  profiles:
+    active: local # 기본값은 로컬 환경
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://ep-bitter-sun-a44cor85.us-east-1.aws.neon.tech:5432/verceldb?currentSchema=aitf&sslmode=require
@@ -25,7 +26,3 @@ payment:
     secret-key: DEVBC0032987786E5FF226710C0CB54B4B16DD1F
     cid: TC0ONETIME
     base-url: https://open-api.kakaopay.com
-    redirect:
-      approval-url: http://localhost:8081/api/kakao/pay/approve
-      cancel-url: http://localhost:8081/api/kakao/pay/cancel
-      fail-url: http://localhost:8081/api/kakao/pay/fail

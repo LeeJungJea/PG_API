@@ -1,0 +1,10 @@
+# 로컬 개발 환경 설정 (localhost)
+server:
+  port: 8081
+
+payment:
+  kakao:
+    redirect:
+      approval-url: http://localhost:8081/api/kakao/pay/approve
+      cancel-url: http://localhost:8081/api/kakao/pay/cancel
+      fail-url: http://localhost:8081/api/kakao/pay/fail
