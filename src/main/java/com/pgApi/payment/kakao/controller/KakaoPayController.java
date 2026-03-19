@@ -1,18 +1,13 @@
 package com.pgApi.payment.kakao.controller;
 
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.stereotype.Controller;
 import com.pgApi.payment.kakao.model.*;
 import com.pgApi.payment.kakao.service.KakaoPayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-/**
- * 카카오페이 결제 컨트롤러 (Bridge 방식)
- */
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
 
 @Slf4j
 @Controller
@@ -60,10 +55,10 @@ public class KakaoPayController {
                           @RequestParam("pg_token") String pgToken) {
         log.info("Step 2: Approved by user. Token recived for Order: {}", orderId);
         
-        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
+        Payment payment = kakaoPayService.getTransactionInfo(orderId);
         // 클라이언트 URL이 없으면 테스트 결과 페이지로 기본값 설정
-        String clientBaseUrl = (txInfo != null && txInfo.getApprovalUrl() != null) 
-                                ? txInfo.getApprovalUrl() : "/test_result.html";
+        String clientBaseUrl = (payment != null && payment.getApprovalUrl() != null) 
+                                ? payment.getApprovalUrl() : "/test_result.html";
 
         try {
             // 카카오 승인 API 호출
@@ -93,9 +88,9 @@ public class KakaoPayController {
     @GetMapping("/cancel")
     public String cancel(@RequestParam("order_id") String orderId) {
         log.info("User canceled payment during authorization for order: {}", orderId);
-        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
-        String clientBaseUrl = (txInfo != null && txInfo.getCancelUrl() != null) 
-                                ? txInfo.getCancelUrl() : "/test_result.html";
+        Payment payment = kakaoPayService.getTransactionInfo(orderId);
+        String clientBaseUrl = (payment != null && payment.getCancelUrl() != null) 
+                                ? payment.getCancelUrl() : "/test_result.html";
         
         return UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakao")
@@ -110,9 +105,9 @@ public class KakaoPayController {
     @GetMapping("/fail")
     public String fail(@RequestParam("order_id") String orderId) {
         log.error("Authorization failed for order: {}", orderId);
-        KakaoTransactionInfo txInfo = kakaoPayService.getTransactionInfo(orderId);
-        String clientBaseUrl = (txInfo != null && txInfo.getFailUrl() != null) 
-                                ? txInfo.getFailUrl() : "/test_result.html";
+        Payment payment = kakaoPayService.getTransactionInfo(orderId);
+        String clientBaseUrl = (payment != null && payment.getFailUrl() != null) 
+                                ? payment.getFailUrl() : "/test_result.html";
         
         return UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakao")

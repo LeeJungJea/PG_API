@@ -19,10 +19,10 @@ public class KakaoPayService {
 
     private final ApiUtils apiUtils;
     private final KakaoPayProperties properties;
-    private final KakaoTransactionRepository transactionRepository;
+    private final PaymentRepository paymentRepository; // Changed from KakaoTransactionRepository
     
     /**
-     * 결제 준비 (Ready API 호출)
+     * 1단계: 결제 준비 (Ready API 호출)
      */
     public KakaoReadyResponse ready(String orderId, String userId, String itemName, int amount, 
                                     String approvalUrl, String cancelUrl, String failUrl) {
@@ -53,18 +53,20 @@ public class KakaoPayService {
         KakaoReadyResponse response = apiUtils.postJson(url, headers, request, KakaoReadyResponse.class);
         
         if (response != null && response.getTid() != null) {
-            // DB에 TID와 클라이언트 리다이렉트 URL 저장 (Stateless 대응)
-            KakaoTransactionInfo txInfo = KakaoTransactionInfo.builder()
+            // payment 테이블에 삽입 (Stateless 대응 및 데이터 매핑)
+            Payment payment = Payment.builder()
                     .orderId(orderId)
                     .userId(userId)
-                    .tid(response.getTid())
+                    .amt((long) amount)
+                    .paymentMethodId("kakao") // 요청하신 대로 'kakao' 입력
+                    .paymentId(response.getTid()) // 승인 전 미리 tid 저장
                     .approvalUrl(approvalUrl)
                     .cancelUrl(cancelUrl)
                     .failUrl(failUrl)
                     .build();
             
-            transactionRepository.save(txInfo);
-            log.info("Payment Ready success stored in DB: orderId={}, tid={}", orderId, response.getTid());
+            paymentRepository.save(payment);
+            log.info("Payment info stored in DB: orderId={}, tid={}", orderId, response.getTid());
         }
         
         return response;
@@ -75,11 +77,11 @@ public class KakaoPayService {
      */
     public KakaoApproveResponse approve(String orderId, String pgToken) {
         String url = properties.getBaseUrl() + "/online/v1/payment/approve";
-        KakaoTransactionInfo txInfo = transactionRepository.findById(orderId).orElse(null);
+        Payment payment = paymentRepository.findById(orderId).orElse(null); // Changed to Payment and paymentRepository
         
-        if (txInfo == null) {
-            log.error("Transaction info not found for orderId: {}", orderId);
-            throw new RuntimeException("Transaction info not found for orderId: " + orderId);
+        if (payment == null) { // Changed txInfo to payment
+            log.error("Payment info not found for orderId: {}", orderId); // Updated log message
+            throw new RuntimeException("Payment info not found for orderId: " + orderId); // Updated error message
         }
 
         Map<String, String> headers = Map.of(
@@ -88,21 +90,21 @@ public class KakaoPayService {
 
         KakaoApproveRequest request = KakaoApproveRequest.builder()
                 .cid(properties.getCid())
-                .tid(txInfo.getTid())
+                .tid(payment.getPaymentId()) // Changed txInfo.getTid() to payment.getPaymentId()
                 .partnerOrderId(orderId)
-                .partnerUserId(txInfo.getUserId())
+                .partnerUserId(payment.getUserId()) // Changed txInfo.getUserId() to payment.getUserId()
                 .pgToken(pgToken)
                 .build();
 
         return apiUtils.postJson(url, headers, request, KakaoApproveResponse.class);
     }
 
-    public KakaoTransactionInfo getTransactionInfo(String orderId) {
-        return transactionRepository.findById(orderId).orElse(null);
+    public Payment getTransactionInfo(String orderId) { // Changed return type to Payment
+        return paymentRepository.findById(orderId).orElse(null); // Changed to paymentRepository
     }
 
     public void removeTransactionInfo(String orderId) {
-        transactionRepository.deleteById(orderId);
+        paymentRepository.deleteById(orderId); // Changed to paymentRepository
     }
 
     /**

@@ -12,6 +12,8 @@ spring:
     username: default
     password: 1zGNCST4qeBh
   jpa:
+    hibernate:
+      ddl-auto: update # 기존 테이블에 컬럼 자동 추가
     properties:
       hibernate:
         default_schema: aitf
