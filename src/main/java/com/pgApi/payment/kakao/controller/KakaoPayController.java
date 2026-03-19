@@ -11,6 +11,9 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 카카오페이 결제 컨트롤러 (Bridge 방식)
  */
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+
 @Slf4j
 @Controller
 @RequestMapping("/api/kakao/pay")
@@ -18,6 +21,12 @@ import lombok.extern.slf4j.Slf4j;
 public class KakaoPayController {
 
     private final KakaoPayService kakaoPayService;
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<String> handleException(Exception e) {
+        log.error("Global Controller Error: {}", e.getMessage(), e);
+        return ResponseEntity.status(500).body("Global Controller Error: " + e.getMessage());
+    }
 
     /**
      * 1단계: 결제 준비 (Ready)

@@ -59,7 +59,7 @@
                 orderId: $('#orderId').val(),
                 userId: $('#userId').val(),
                 itemName: $('#itemName').val(),
-                amount: $('#amount').val(),
+                amount: parseInt($('#amount').val()),
                 // 클라이언트가 최종적으로 결과를 받고 싶은 주소를 동적으로 전달
                 approvalUrl: baseUrl + '/test_result.html',
                 cancelUrl: baseUrl + '/test_result.html',
