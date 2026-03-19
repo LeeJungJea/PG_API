@@ -13,5 +13,5 @@ RUN gradle clean build -x test
 # 포트 지정
 EXPOSE 8080
 
-# 실행
-CMD ["java", "-jar", "/app/build/libs/pg_api-0.0.1.war"]
+# 실행 (war 또는 jar 모두 대응)
+CMD sh -c "java -jar /app/build/libs/pg_api-0.0.1.war || java -jar /app/build/libs/pg_api-0.0.1.jar"
