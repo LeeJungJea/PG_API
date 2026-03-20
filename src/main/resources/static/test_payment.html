@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>KakaoPay Test - pg_api</title>
+    <title>Unified Payment Test - pg_api</title>
     <meta charset="UTF-8">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
@@ -10,16 +10,49 @@
         h2 { text-align: center; margin-bottom: 25px; color: #1a1a1a; }
         .form-group { margin-bottom: 15px; }
         label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; }
-        input { width: 100%; padding: 12px; border: 1px solid #e1e4e8; border-radius: 6px; box-sizing: border-box; transition: border-color 0.2s; }
-        input:focus { border-color: #fee500; outline: none; }
-        button { width: 100%; padding: 14px; background-color: #fee500; border: none; border-radius: 6px; font-weight: bold; font-size: 1em; cursor: pointer; margin-top: 10px; transition: background-color 0.2s; }
-        button:hover { background-color: #fada00; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 12px; border: 1px solid #e1e4e8; border-radius: 6px; box-sizing: border-box; transition: border-color 0.2s; }
+        input:focus { border-color: #3182f6; outline: none; }
+        
+        .method-group { display: flex; gap: 10px; margin-top: 5px; }
+        .method-label { flex: 1; text-align: center; border: 1px solid #e1e4e8; border-radius: 6px; padding: 10px; cursor: pointer; transition: all 0.2s; }
+        .method-label:hover { background-color: #f0f4f8; }
+        .method-label input { display: none; }
+        .method-label input:checked + span { font-weight: bold; }
+        .method-label.kakao { border-left: 4px solid #fee500; }
+        .method-label.kakao input:checked + span { color: #3c1e1e; }
+        .method-label.toss { border-left: 4px solid #3182f6; }
+        .method-label.toss input:checked + span { color: #3182f6; }
+        
+        button { width: 100%; padding: 14px; background-color: #333; color: white; border: none; border-radius: 6px; font-weight: bold; font-size: 1em; cursor: pointer; margin-top: 15px; transition: background-color 0.2s; }
+        button:hover { background-color: #555; }
+        button.kakao-theme { background-color: #fee500; color: #3c1e1e; }
+        button.kakao-theme:hover { background-color: #fada00; }
+        button.toss-theme { background-color: #3182f6; color: white; }
+        button.toss-theme:hover { background-color: #1b64da; }
+        
         .footer { text-align: center; margin-top: 20px; font-size: 0.85em; color: #888; }
+        
+        .cancel-section { margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>KakaoPay 단건결제 테스트</h2>
+        <h2>통합 결제 게이트웨이 테스트</h2>
+        
+        <div class="form-group">
+            <label>결제 수단</label>
+            <div class="method-group">
+                <label class="method-label kakao">
+                    <input type="radio" name="paymentMethodId" value="kakaoPay" checked>
+                    <span>카카오페이</span>
+                </label>
+                <label class="method-label toss">
+                    <input type="radio" name="paymentMethodId" value="tossPay">
+                    <span>토스페이</span>
+                </label>
+            </div>
+        </div>
+        
         <div class="form-group">
             <label>상품명</label>
             <input type="text" id="itemName" value="테스트 상품 (커피)">
@@ -29,16 +62,30 @@
             <input type="number" id="amount" value="1000">
         </div>
         <div class="form-group">
-            <label>주문 번호</label>
+            <label>주문 번호 (자동생성)</label>
             <input type="text" id="orderId" placeholder="ORD-0001">
         </div>
         <div class="form-group">
             <label>사용자 ID</label>
             <input type="text" id="userId" value="user_01">
         </div>
-        <button id="payBtn">카카오페이로 결제하기</button>
+        <button id="payBtn" class="kakao-theme">결제 준비 요청</button>
+        
+        <div class="cancel-section">
+            <h3>단건 결제 취소 테스트</h3>
+            <div class="form-group">
+                <label>취소할 주문 번호 (DB에 존재하는 주문)</label>
+                <input type="text" id="cancelOrderId" placeholder="ORD-123456789">
+            </div>
+            <div class="form-group">
+                <label>취소 금액</label>
+                <input type="number" id="cancelAmount" value="1000">
+            </div>
+            <button id="cancelBtn">통합 취소 요청</button>
+        </div>
+        
         <div class="footer">
-            Powered by pg_api & KakaoPay
+            Powered by pg_api Unified Gateway
         </div>
     </div>
 
@@ -48,34 +95,67 @@
             $('#orderId').val('ORD-' + new Date().getTime());
         }
 
+        // 라디오 버튼 변경 시 버튼 토글
+        $('input[name="paymentMethodId"]').change(function() {
+            var method = $(this).val();
+            if (method === 'kakaoPay') {
+                $('#payBtn').removeClass().addClass('kakao-theme').text('카카오페이로 결제하기');
+            } else {
+                $('#payBtn').removeClass().addClass('toss-theme').text('토스페이로 결제하기');
+            }
+        });
+        // 초기 텍스트 세팅
+        $('input[name="paymentMethodId"]:checked').trigger('change');
+
+        // 결제 요청
         $('#payBtn').click(function() {
             const btn = $(this);
+            const originalText = btn.text();
             btn.prop('disabled', true).text('요청 중...');
 
-            // 현재 페이지의 도메인/포트를 기반으로 결과 페이지 URL 생성
             const baseUrl = window.location.origin;
+            const pmId = $('input[name="paymentMethodId"]:checked').val();
 
-            $.post('/api/kakao/pay/ready', {
+            $.post('/api/pay/ready', {
+                paymentMethodId: pmId,
                 orderId: $('#orderId').val(),
                 userId: $('#userId').val(),
                 itemName: $('#itemName').val(),
                 amount: parseInt($('#amount').val()),
-                // 클라이언트가 최종적으로 결과를 받고 싶은 주소를 동적으로 전달
                 approvalUrl: baseUrl + '/test_result.html',
                 cancelUrl: baseUrl + '/test_result.html',
                 failUrl: baseUrl + '/test_result.html'
             }, function(res) {
                 if (res.next_redirect_pc_url) {
-                    location.href = res.next_redirect_pc_url;
+                    location.href = res.next_redirect_pc_url; // 위젯 또는 카카오톡으로 이동
                 } else {
                     alert('결제 준비 실패: ' + JSON.stringify(res));
-                    btn.prop('disabled', false).text('카카오페이로 결제하기');
+                    btn.prop('disabled', false).text(originalText);
                 }
             }).fail(function(err) {
                 alert('에러 발생: ' + err.responseText);
-                btn.prop('disabled', false).text('카카오페이로 결제하기');
+                btn.prop('disabled', false).text(originalText);
+            });
+        });
+
+        // 취소 요청
+        $('#cancelBtn').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).text('요청 중...');
+
+            $.post('/api/pay/cancel', {
+                orderId: $('#cancelOrderId').val(),
+                cancelAmount: parseInt($('#cancelAmount').val()),
+                cancelReason: "통합 취소 테스트"
+            }, function(res) {
+                alert('취소 성공:\n' + JSON.stringify(res, null, 2));
+                btn.prop('disabled', false).text('통합 취소 요청');
+            }).fail(function(err) {
+                alert('취소 에러 발생:\n' + err.responseText);
+                btn.prop('disabled', false).text('통합 취소 요청');
             });
         });
     </script>
 </body>
 </html>
+
