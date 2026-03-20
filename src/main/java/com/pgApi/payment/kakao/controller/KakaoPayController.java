@@ -65,7 +65,7 @@ public class KakaoPayController {
             KakaoApproveResponse response = kakaoPayService.approve(orderId, pgToken);
             
             // 클라이언트 리다이렉트 주소 구성 (표준 파라미터 포함)
-            return UriComponentsBuilder.fromUriString(clientBaseUrl)
+            return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                     .queryParam("pgId", "kakao")
                     .queryParam("status", "SUCCESS")
                     .queryParam("tid", response.getTid())
@@ -74,7 +74,7 @@ public class KakaoPayController {
                     .toUriString();
         } catch (Exception e) {
             log.error("Final approval failed: {}", e.getMessage());
-            return UriComponentsBuilder.fromUriString(clientBaseUrl)
+            return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                     .queryParam("pgId", "kakao")
                     .queryParam("status", "FAIL")
                     .queryParam("message", e.getMessage())
@@ -92,7 +92,7 @@ public class KakaoPayController {
         String clientBaseUrl = (payment != null && payment.getCancelUrl() != null) 
                                 ? payment.getCancelUrl() : "/test_result.html";
         
-        return UriComponentsBuilder.fromUriString(clientBaseUrl)
+        return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakao")
                 .queryParam("status", "CANCEL")
                 .queryParam("orderId", orderId)
@@ -109,7 +109,7 @@ public class KakaoPayController {
         String clientBaseUrl = (payment != null && payment.getFailUrl() != null) 
                                 ? payment.getFailUrl() : "/test_result.html";
         
-        return UriComponentsBuilder.fromUriString(clientBaseUrl)
+        return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakao")
                 .queryParam("status", "FAIL")
                 .queryParam("orderId", orderId)
