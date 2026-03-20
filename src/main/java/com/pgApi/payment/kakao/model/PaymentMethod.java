@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
  * 결제 수단 기준 정보 엔티티
  */
 @Entity
-@Table(name = "payment_method")
+@Table(name = "payment_method", schema = "aitf")
 @Getter
 @Setter
 @Builder
@@ -26,5 +26,7 @@ public class PaymentMethod {
     @Column(name = "is_active")
     private Boolean isActive;       // 활성화 여부
     
+    @org.hibernate.annotations.CreationTimestamp
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt; // 생성 일시
 }
