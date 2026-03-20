@@ -36,6 +36,9 @@ ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_active BOO
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE;
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
+-- 데이터 마이그레이션 (payment_method_id가 null인 경우 code값으로 채움)
+UPDATE aitf.payment_method SET payment_method_id = code WHERE payment_method_id IS NULL;
+
 -- 중복 ID 정리 및 PK 변경
 ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS payment_methods_id;
 
@@ -43,7 +46,13 @@ DO $$
 BEGIN 
     -- 기존 PK 제약 조건 삭제 (이름을 모를 경우를 대비하여 information_schema 조회)
     IF EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
-        ALTER TABLE aitf.payment_method DROP CONSTRAINT IF EXISTS payment_method_pkey;
+        EXECUTE (
+            'ALTER TABLE aitf.payment_method DROP CONSTRAINT ' || 
+            (SELECT constraint_name 
+             FROM information_schema.table_constraints 
+             WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY' 
+             LIMIT 1)
+        );
     END IF;
 
     -- payment_method_id (VARCHAR)를 PK로 지정
@@ -54,10 +63,9 @@ END $$;
 
 -- 4. payment_method 테이블 및 컬럼 주석 추가
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
-COMMENT ON COLUMN aitf.payment_method.payment_methods_id IS '결제 수단 일련번호 (PK)';
+COMMENT ON COLUMN aitf.payment_method.payment_method_id IS '결제 수단 식별자 (PK)';
 COMMENT ON COLUMN aitf.payment_method.code IS '결제 수단 코드 (예: kakao)';
 COMMENT ON COLUMN aitf.payment_method.method_name IS '결제 수단 표시 명칭';
 COMMENT ON COLUMN aitf.payment_method.is_active IS '활성화 여부';
 COMMENT ON COLUMN aitf.payment_method.is_deleted IS '삭제 여부';
 COMMENT ON COLUMN aitf.payment_method.created_at IS '데이터 등록 시각';
-COMMENT ON COLUMN aitf.payment_method.payment_method_id IS '결제 수단 식별자 (VARCHAR)';

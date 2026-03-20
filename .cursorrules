@@ -1,0 +1,5 @@
+# Implementation Plan Rules
+
+- `implementation_plan.md`의 본문 설명은 **한국어**로 작성합니다.
+- 파라미터명, 함수명, 클래스명 등 소스 코드 관련 단어들은 **영어**로 표기합니다.
+- 이 규칙은 프로젝트 전체의 `implementation_plan.md` 아티팩트 작성 시 항상 적용됩니다.
