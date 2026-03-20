@@ -132,12 +132,16 @@ public class KakaoPayController {
         result.put("payment_method_columns", jdbcTemplate.queryForList(methodSql));
         
         // 주석(Comment) 확인
-        String commentSql = "SELECT c.column_name, pg_catalog.col_description(t.oid, c.ordinal_position) AS description " +
-                            "FROM information_schema.columns c " +
-                            "JOIN pg_catalog.pg_class t ON t.relname = c.table_name " +
-                            "JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace AND n.nspname = c.table_schema " +
-                            "WHERE c.table_schema = 'aitf' AND c.table_name IN ('payment', 'payment_method')";
-        result.put("comments", jdbcTemplate.queryForList(commentSql));
+        try {
+            String commentSql = "SELECT c.column_name, pg_catalog.col_description(t.oid, c.ordinal_position) AS description " +
+                                "FROM information_schema.columns c " +
+                                "JOIN pg_catalog.pg_class t ON t.relname = c.table_name " +
+                                "JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace AND n.nspname = c.table_schema " +
+                                "WHERE c.table_schema = 'aitf' AND c.table_name IN ('payment', 'payment_method')";
+            result.put("comments", jdbcTemplate.queryForList(commentSql));
+        } catch (Exception e) {
+            result.put("comments_error", e.getMessage());
+        }
         
         return result;
     }

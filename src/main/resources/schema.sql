@@ -37,19 +37,16 @@ ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_deleted BO
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
 -- 중복 ID 정리 및 PK 변경
+ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS payment_methods_id;
+
 DO $$ 
 BEGIN 
-    -- 1. 기존 PK 제약 조건 삭제 (이름을 모를 경우를 대비하여 information_schema 조회)
+    -- 기존 PK 제약 조건 삭제 (이름을 모를 경우를 대비하여 information_schema 조회)
     IF EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
         ALTER TABLE aitf.payment_method DROP CONSTRAINT IF EXISTS payment_method_pkey;
     END IF;
 
-    -- 2. payment_methods_id (INT4) 컬럼 삭제 (존재할 경우)
-    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND column_name = 'payment_methods_id') THEN
-        ALTER TABLE aitf.payment_method DROP COLUMN payment_methods_id;
-    END IF;
-
-    -- 3. payment_method_id (VARCHAR)를 PK로 지정
+    -- payment_method_id (VARCHAR)를 PK로 지정
     IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
         ALTER TABLE aitf.payment_method ADD PRIMARY KEY (payment_method_id);
     END IF;
