@@ -69,8 +69,8 @@ public class TossPayController {
                            @RequestParam String orderName) {
         try {
             String encodedOrderName = java.net.URLEncoder.encode(orderName, "UTF-8");
-            String url = String.format("/toss_checkout.html?clientKey=%s&orderId=%s&amount=%d&orderName=%s",
-                    clientKey, orderId, amount, encodedOrderName);
+            String url = String.format("/toss_checkout.html?v=%d&clientKey=%s&orderId=%s&amount=%d&orderName=%s",
+                    System.currentTimeMillis(), clientKey, orderId, amount, encodedOrderName);
             return new RedirectView(url);
         } catch (Exception e) {
             return new RedirectView("/test_result.html?status=FAIL&message=EncodingError");

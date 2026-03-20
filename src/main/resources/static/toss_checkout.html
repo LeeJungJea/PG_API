@@ -40,47 +40,57 @@
             alert("잘못된 접근입니다. 장바구니나 결제 화면에서 다시 시도해주세요.");
         } else {
             document.getElementById('display-amount').textContent = amount.toLocaleString() + '원';
+            try {
+                // 1. 토스페이먼츠 SDK 초기화
+                const tossPayments = TossPayments(clientKey);
+                
+                // 2. 결제 위젯 초기화
+                // v2 API: TossPayments.ANONYMOUS fallback to string 'ANONYMOUS' if undefined
+                const customerKey = (typeof TossPayments.ANONYMOUS !== 'undefined') ? TossPayments.ANONYMOUS : 'ANONYMOUS';
+                const widgets = tossPayments.widgets({
+                    customerKey: customerKey
+                });
 
-            // 1. 토스페이먼츠 SDK 초기화
-            const tossPayments = TossPayments(clientKey);
-            
-            // 2. 결제 위젯 초기화
-            const widgets = tossPayments.widgets({
-                customerKey: TossPayments.ANONYMOUS // 비회원 결제
-            });
+                // 3. 결제 금액 설정
+                widgets.setAmount({
+                    currency: "KRW",
+                    value: amount,
+                });
 
-            // 3. 결제 금액 설정
-            widgets.setAmount({
-                currency: "KRW",
-                value: amount,
-            });
+                // 4. 결제 수단 렌더링
+                widgets.renderPaymentMethods({
+                    selector: "#payment-method",
+                    variantKey: "DEFAULT",
+                });
 
-            // 4. 결제 수단 렌더링
-            widgets.renderPaymentMethods({
-                selector: "#payment-method",
-                variantKey: "DEFAULT",
-            });
+                // 5. 이용약관 렌더링
+                widgets.renderAgreement({
+                    selector: "#agreement",
+                    variantKey: "AGREEMENT",
+                });
 
-            // 5. 이용약관 렌더링
-            widgets.renderAgreement({
-                selector: "#agreement",
-                variantKey: "AGREEMENT",
-            });
+                // hide loading text since render started
+                document.querySelector('.loading').style.display = 'none';
 
-            // 6. 결제하기 버튼 클릭 이벤트
-            document.getElementById("payment-button").addEventListener("click", async function () {
-                try {
-                    await widgets.requestPayment({
-                        orderId: orderId,
-                        orderName: orderName || 'Toss Payment',
-                        successUrl: window.location.origin + "/api/toss/pay/success",
-                        failUrl: window.location.origin + "/api/toss/pay/fail",
-                    });
-                } catch (error) {
-                    console.error(error);
-                    alert("결제 요청 중 오류가 발생했습니다: " + error.message);
-                }
-            });
+                // 6. 결제하기 버튼 클릭 이벤트
+                document.getElementById("payment-button").addEventListener("click", async function () {
+                    try {
+                        await widgets.requestPayment({
+                            orderId: orderId,
+                            orderName: orderName || 'Toss Payment',
+                            successUrl: window.location.origin + "/api/toss/pay/success",
+                            failUrl: window.location.origin + "/api/toss/pay/fail",
+                        });
+                    } catch (error) {
+                        console.error(error);
+                        alert("결제 요청 중 오류가 발생했습니다: " + error.message);
+                    }
+                });
+            } catch (err) {
+                console.error("SDK 초기화 오류:", err);
+                alert("결제창 초기화 중 오류가 발생했습니다: " + err.message);
+                document.querySelector('.loading').textContent = "오류: " + err.message;
+            }
         }
     </script>
 </body>
