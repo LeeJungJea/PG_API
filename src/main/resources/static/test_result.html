@@ -41,7 +41,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const status = urlParams.get('status');
         const pgId = urlParams.get('pgId');
-        const tid = urlParams.get('tid');
+        const tid = urlParams.get('tid');       // KakaoPay 전용
+        const orderId = urlParams.get('orderId'); // TossPay 전용
         const amount = urlParams.get('amount');
         
         const container = document.getElementById('mainContainer');
@@ -54,8 +55,13 @@
         statusText.innerText = '결제 ' + (status === 'SUCCESS' ? '성공' : (status === 'CANCEL' ? '취소' : '실패'));
         icon.innerText = (status === 'SUCCESS' ? '✅' : (status === 'CANCEL' ? '🌕' : '❌'));
 
-        if (status === 'SUCCESS' && tid && amount) {
-            cancelBtn.style.display = 'inline-block';
+        // 성공한 경우 PG사에 따라 취소 버튼 표시
+        if (status === 'SUCCESS') {
+            if (pgId === 'kakaoPay' && tid && amount) {
+                cancelBtn.style.display = 'inline-block';
+            } else if (pgId === 'tossPay' && orderId) {
+                cancelBtn.style.display = 'inline-block';
+            }
         }
 
         let detailsHtml = '';
@@ -75,16 +81,32 @@
             const btn = $(this);
             btn.prop('disabled', true).text('취소 중...');
 
-            $.post('/api/kakao/pay/cancel-action', {
-                tid: tid,
-                amount: amount
-            }, function(res) {
-                alert('취소가 완료되었습니다. (Status: ' + res.status + ')');
-                location.href = '/test_result.html?pgId=kakao&status=CANCEL&tid=' + tid;
-            }).fail(function(err) {
-                alert('취소 실패: ' + err.responseText);
-                btn.prop('disabled', false).text('결제 전체 취소하기');
-            });
+            if (pgId === 'kakaoPay') {
+                // 카카오페이 취소
+                $.post('/api/kakao/pay/cancel-action', {
+                    tid: tid,
+                    amount: amount
+                }, function(res) {
+                    alert('취소가 완료되었습니다. (Status: ' + res.status + ')');
+                    location.href = '/test_result.html?pgId=kakaoPay&status=CANCEL&tid=' + tid;
+                }).fail(function(err) {
+                    alert('취소 실패: ' + err.responseText);
+                    btn.prop('disabled', false).text('결제 전체 취소하기');
+                });
+            } else if (pgId === 'tossPay') {
+                // 토스페이 취소 - 통합 /api/pay/cancel 엔드포인트 사용
+                $.post('/api/pay/cancel', {
+                    orderId: orderId,
+                    cancelAmount: amount || 0,
+                    cancelReason: '고객 변심'
+                }, function(res) {
+                    alert('취소가 완료되었습니다.');
+                    location.href = '/test_result.html?pgId=tossPay&status=CANCEL&orderId=' + orderId;
+                }).fail(function(err) {
+                    alert('취소 실패: ' + err.responseText);
+                    btn.prop('disabled', false).text('결제 전체 취소하기');
+                });
+            }
         });
     </script>
 </body>

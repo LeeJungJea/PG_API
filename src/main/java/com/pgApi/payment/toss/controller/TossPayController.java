@@ -94,7 +94,7 @@ public class TossPayController {
                 ? payment.getApprovalUrl() : "/test_result.html";
 
         if (confirmResult != null) {
-            return new RedirectView(redirectUrl + "?pgId=tossPay&orderId=" + orderId + "&status=SUCCESS");
+            return new RedirectView(redirectUrl + "?pgId=tossPay&orderId=" + orderId + "&amount=" + amount + "&status=SUCCESS");
         } else {
             String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
                     ? payment.getFailUrl() : "/test_result.html";
