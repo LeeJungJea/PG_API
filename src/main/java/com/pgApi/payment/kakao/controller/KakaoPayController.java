@@ -1,5 +1,6 @@
 package com.pgApi.payment.kakao.controller;
 
+import com.pgApi.payment.kakao.repository.PaymentRepository;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 public class KakaoPayController {
 
     private final KakaoPayService kakaoPayService;
+    private final PaymentRepository paymentRepository;
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleException(Exception e) {
@@ -74,6 +76,12 @@ public class KakaoPayController {
                     .toUriString();
         } catch (Exception e) {
             log.error("Final approval failed: {}", e.getMessage());
+            // DB에 FAIL 상태 저장
+            Payment failPayment = kakaoPayService.getTransactionInfo(orderId);
+            if (failPayment != null) {
+                failPayment.setStatus("FAIL");
+                paymentRepository.save(failPayment);
+            }
             return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                     .queryParam("pgId", "kakaoPay")
                     .queryParam("status", "FAIL")
@@ -91,7 +99,11 @@ public class KakaoPayController {
         Payment payment = kakaoPayService.getTransactionInfo(orderId);
         String clientBaseUrl = (payment != null && payment.getCancelUrl() != null) 
                                 ? payment.getCancelUrl() : "/test_result.html";
-        
+        // DB에 CANCEL 상태 저장
+        if (payment != null) {
+            payment.setStatus("CANCEL");
+            paymentRepository.save(payment);
+        }
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakaoPay")
                 .queryParam("status", "CANCEL")
@@ -108,7 +120,11 @@ public class KakaoPayController {
         Payment payment = kakaoPayService.getTransactionInfo(orderId);
         String clientBaseUrl = (payment != null && payment.getFailUrl() != null) 
                                 ? payment.getFailUrl() : "/test_result.html";
-        
+        // DB에 FAIL 상태 저장
+        if (payment != null) {
+            payment.setStatus("FAIL");
+            paymentRepository.save(payment);
+        }
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakaoPay")
                 .queryParam("status", "FAIL")

@@ -111,6 +111,11 @@ public class TossPayController {
                              @RequestParam String orderId) {
         log.error("Toss pay fail: code={}, message={}, orderId={}", code, message, orderId);
         Payment payment = paymentRepository.findById(orderId).orElse(null);
+        // DB에 FAIL 상태 저장
+        if (payment != null) {
+            payment.setStatus("FAIL");
+            paymentRepository.save(payment);
+        }
         String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
                 ? payment.getFailUrl() : "/test_result.html";
         return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=FAIL&message=" + code);

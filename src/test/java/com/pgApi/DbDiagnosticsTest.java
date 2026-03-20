@@ -1,44 +1,45 @@
 package com.pgApi;
 
-import com.pgApi.payment.kakao.model.Payment;
-import com.pgApi.payment.kakao.repository.PaymentRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import java.time.LocalDateTime;
 
 @SpringBootTest
 @ActiveProfiles("local")
 public class DbDiagnosticsTest {
 
     @Autowired
-    private PaymentRepository paymentRepository;
-
-    @Autowired
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @Test
     public void testDiagnostics() {
-        System.out.println("=== DIAGNOSTICS START ===");
-        
+        System.out.println("=== CLEANUP START ===");
+
         try {
-            System.out.println("Checking 'aitf.payment' columns...");
-            String sql = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment'";
-            jdbcTemplate.queryForList(sql).forEach(System.out::println);
+            // 삭제 전 건수 확인
+            Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM aitf.payment WHERE payment_id IS NULL",
+                Integer.class
+            );
+            System.out.println("payment_id가 NULL인 레코드 수: " + count);
 
-            System.out.println("\nChecking 'aitf.payment_method' columns...");
-            String sql2 = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment_method'";
-            jdbcTemplate.queryForList(sql2).forEach(System.out::println);
+            // 삭제 실행
+            int deleted = jdbcTemplate.update(
+                "DELETE FROM aitf.payment WHERE payment_id IS NULL"
+            );
+            System.out.println("삭제된 레코드 수: " + deleted);
 
-            System.out.println("\nAttempting to save dummy Payment...");
-            Payment p = Payment.builder()
-                    .orderId("DIAG-" + System.currentTimeMillis())
-                    .userId("diag-user").amt(100L).status("READY").build();
-            paymentRepository.save(p);
-            System.out.println("Save dummy Payment SUCCESS!");
+            // 검증
+            Integer remaining = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM aitf.payment WHERE payment_id IS NULL",
+                Integer.class
+            );
+            System.out.println("삭제 후 남은 NULL 레코드 수: " + remaining);
+
+            System.out.println("=== CLEANUP COMPLETE ===");
         } catch (Exception e) {
-            System.err.println("DIAGNOSTICS FAILED: " + e.getMessage());
+            System.err.println("CLEANUP FAILED: " + e.getMessage());
             e.printStackTrace();
         }
     }
