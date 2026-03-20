@@ -93,7 +93,7 @@ public class KakaoPayController {
                                 ? payment.getCancelUrl() : "/test_result.html";
         
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
-                .queryParam("pgId", "kakao")
+                .queryParam("pgId", "kakaoPay")
                 .queryParam("status", "CANCEL")
                 .queryParam("orderId", orderId)
                 .toUriString();
@@ -110,7 +110,7 @@ public class KakaoPayController {
                                 ? payment.getFailUrl() : "/test_result.html";
         
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
-                .queryParam("pgId", "kakao")
+                .queryParam("pgId", "kakaoPay")
                 .queryParam("status", "FAIL")
                 .queryParam("orderId", orderId)
                 .toUriString();
