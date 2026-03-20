@@ -120,11 +120,9 @@ public class KakaoPayController {
 
     @GetMapping("/check-db")
     @ResponseBody
-    public java.util.List<String> checkDb() {
-        String sql = "SELECT column_name || ' (' || data_type || ')' " +
-                     "FROM information_schema.columns " +
-                     "WHERE table_schema = 'aitf' AND table_name = 'payment_method'";
-        return jdbcTemplate.queryForList(sql, String.class);
+    public java.util.List<java.util.Map<String, Object>> checkDb() {
+        String sql = "SELECT * FROM aitf.payment_method";
+        return jdbcTemplate.queryForList(sql);
     }
 
     @PostMapping("/cancel-action")
