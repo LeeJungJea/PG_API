@@ -117,6 +117,31 @@ public class KakaoPayController {
     }
 
 
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @GetMapping("/check-db")
+    @ResponseBody
+    public java.util.Map<String, Object> checkDb() {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        
+        // 컬럼 정보 및 타입 확인
+        String paymentSql = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment' ORDER BY ordinal_position";
+        result.put("payment_columns", jdbcTemplate.queryForList(paymentSql));
+        
+        String methodSql = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment_method' ORDER BY ordinal_position";
+        result.put("payment_method_columns", jdbcTemplate.queryForList(methodSql));
+        
+        // 주석(Comment) 확인
+        String commentSql = "SELECT c.column_name, pg_catalog.col_description(t.oid, c.ordinal_position) AS description " +
+                            "FROM information_schema.columns c " +
+                            "JOIN pg_catalog.pg_class t ON t.relname = c.table_name " +
+                            "JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace AND n.nspname = c.table_schema " +
+                            "WHERE c.table_schema = 'aitf' AND c.table_name IN ('payment', 'payment_method')";
+        result.put("comments", jdbcTemplate.queryForList(commentSql));
+        
+        return result;
+    }
+
     @PostMapping("/cancel-action")
     @ResponseBody
     public KakaoCancelResponse cancelAction(@RequestParam String tid, @RequestParam int amount) {
