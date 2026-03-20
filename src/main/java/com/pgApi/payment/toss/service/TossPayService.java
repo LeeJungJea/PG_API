@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -58,12 +59,16 @@ public class TossPayService {
             log.info("Toss confirm response: {}", response.getBody());
 
             if (response.getStatusCode() == HttpStatus.OK) {
-                // DB 업데이트
-                Payment payment = paymentRepository.findById(orderId).orElse(null);
-                if (payment != null) {
+                // DB 업데이트 - paymentKey를 payment_id에 저장
+                Optional<Payment> optionalPayment = paymentRepository.findById(orderId);
+                if (optionalPayment.isPresent()) {
+                    Payment payment = optionalPayment.get();
                     payment.setStatus("SUCCESS");
-                    payment.setPaymentId(paymentKey); // Toss의 paymentKey를 저장
-                    paymentRepository.save(payment);
+                    payment.setPaymentId(paymentKey); // Toss의 paymentKey를 payment_id에 저장
+                    paymentRepository.saveAndFlush(payment);
+                    log.info("Toss payment confirmed and saved: orderId={}, paymentKey={}", orderId, paymentKey);
+                } else {
+                    log.error("Payment not found in DB for orderId={}", orderId);
                 }
                 return response.getBody();
             }
