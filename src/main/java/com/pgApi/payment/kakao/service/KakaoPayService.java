@@ -96,7 +96,20 @@ public class KakaoPayService {
                 .pgToken(pgToken)
                 .build();
 
-        return apiUtils.postJson(url, headers, request, KakaoApproveResponse.class);
+        KakaoApproveResponse response = apiUtils.postJson(url, headers, request, KakaoApproveResponse.class);
+        
+        if (response != null) {
+            payment.setStatus("SUCCESS");
+            payment.setPaymentId(response.getTid());
+            if (response.getAmount() != null) {
+                payment.setVat((long) response.getAmount().getVat());
+                // fee mapping if available in response. KakaoPay might not return fee directly in Amount
+            }
+            paymentRepository.save(payment);
+            log.info("Payment approved and updated in DB: orderId={}, tid={}", orderId, response.getTid());
+        }
+        
+        return response;
     }
 
     public Payment getTransactionInfo(String orderId) { // Changed return type to Payment
