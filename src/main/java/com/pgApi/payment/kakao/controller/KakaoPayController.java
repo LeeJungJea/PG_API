@@ -119,7 +119,7 @@ public class KakaoPayController {
 
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    @GetMapping("/check-db")
+    @GetMapping(value = "/check-db", produces = "application/json;charset=UTF-8")
     @ResponseBody
     public java.util.Map<String, Object> checkDb() {
         java.util.Map<String, Object> result = new java.util.HashMap<>();
