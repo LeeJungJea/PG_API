@@ -1,7 +1,6 @@
 package com.pgApi.payment.kakao.service;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import com.pgApi.config.KakaoPayProperties;
 import com.pgApi.payment.kakao.model.*;
