@@ -66,7 +66,7 @@ public class KakaoPayController {
             
             // 클라이언트 리다이렉트 주소 구성 (표준 파라미터 포함)
             return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
-                    .queryParam("pgId", "kakao")
+                    .queryParam("pgId", "kakaoPay")
                     .queryParam("status", "SUCCESS")
                     .queryParam("tid", response.getTid())
                     .queryParam("orderId", response.getPartnerOrderId())
@@ -75,7 +75,7 @@ public class KakaoPayController {
         } catch (Exception e) {
             log.error("Final approval failed: {}", e.getMessage());
             return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
-                    .queryParam("pgId", "kakao")
+                    .queryParam("pgId", "kakaoPay")
                     .queryParam("status", "FAIL")
                     .queryParam("message", e.getMessage())
                     .toUriString();
