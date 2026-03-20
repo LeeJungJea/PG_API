@@ -1,18 +1,29 @@
--- pg_api: 카카오페이 연동을 위한 테이블 자동 확장 스크립트
+-- pg_api: 카카오페이 연동을 위한 테이블 구성 스크립트 (최신화 버전)
 
--- 1. payment 테이블 확장
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS amt BIGINT;
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_id VARCHAR(100);
--- Force type change if they existed as numeric
-ALTER TABLE IF EXISTS aitf.payment ALTER COLUMN payment_id TYPE VARCHAR(100);
-ALTER TABLE IF EXISTS aitf.payment ALTER COLUMN payment_method_id TYPE VARCHAR(50);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS approval_url VARCHAR(500);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS cancel_url VARCHAR(500);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS fail_url VARCHAR(500);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+-- 1. payment 테이블 (결제 내역 정보)
+CREATE TABLE IF NOT EXISTS aitf.payment (
+    order_id VARCHAR(100) PRIMARY KEY,
+    user_id VARCHAR(100) NOT NULL,
+    amt BIGINT,
+    payment_method_id VARCHAR(50),
+    payment_id VARCHAR(100),
+    status VARCHAR(20),
+    paid_at TIMESTAMP,
+    vat BIGINT,
+    fee BIGINT,
+    approval_url VARCHAR(500),
+    cancel_url VARCHAR(500),
+    fail_url VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- 2. payment 테이블 및 컬럼 주석 추가
+-- 기존 테이블이 있을 경우 필드 누락 방지 (Idempotent)
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS status VARCHAR(20);
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS vat BIGINT;
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS fee BIGINT;
+
+-- 2. payment 테이블 주석
 COMMENT ON TABLE aitf.payment IS '결제 내역 정보 테이블 (카카오페이 등)';
 COMMENT ON COLUMN aitf.payment.order_id IS '가맹점 주문번호 (PK)';
 COMMENT ON COLUMN aitf.payment.user_id IS '가맹점 사용자 ID';
@@ -28,26 +39,22 @@ COMMENT ON COLUMN aitf.payment.cancel_url IS '취소 시 리다이렉트 URL';
 COMMENT ON COLUMN aitf.payment.fail_url IS '실패 시 리다이렉트 URL';
 COMMENT ON COLUMN aitf.payment.created_at IS '데이터 생성 시각';
 
--- 3. payment_method 테이블 확인 및 보완
+-- 3. payment_method 테이블 (결제 수단 기준 정보)
+CREATE TABLE IF NOT EXISTS aitf.payment_method (
+    payment_method_id VARCHAR(50) PRIMARY KEY,
+    code VARCHAR(50),
+    method_name VARCHAR(100),
+    is_active BOOLEAN DEFAULT TRUE,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 기존 테이블이 있을 경우 필수 필드 확인 (Idempotent)
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS code VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS method_name VARCHAR(100);
-ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
-ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE;
-ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
--- 데이터 마이그레이션 (payment_method_id가 null인 경우 code값으로 채움)
-UPDATE aitf.payment_method SET payment_method_id = code WHERE payment_method_id IS NULL;
-
--- 중복 ID 정리 및 PK 변경
-ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS payment_methods_id;
-
--- 기존 PK 제약 조건 삭제 및 새로운 PK 지정
--- (PostgreSQL의 기본 PK 명명 규칙인 {테이블명}_pkey를 사용합니다)
-ALTER TABLE IF EXISTS aitf.payment_method DROP CONSTRAINT IF EXISTS payment_method_pkey;
-ALTER TABLE IF EXISTS aitf.payment_method ADD PRIMARY KEY (payment_method_id);
-
--- 4. payment_method 테이블 및 컬럼 주석 추가
+-- 4. payment_method 테이블 주석
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
 COMMENT ON COLUMN aitf.payment_method.payment_method_id IS '결제 수단 식별자 (PK)';
 COMMENT ON COLUMN aitf.payment_method.code IS '결제 수단 코드 (예: kakao)';
