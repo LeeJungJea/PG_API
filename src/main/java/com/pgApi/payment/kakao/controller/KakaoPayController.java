@@ -120,9 +120,19 @@ public class KakaoPayController {
 
     @GetMapping("/check-db")
     @ResponseBody
-    public java.util.List<java.util.Map<String, Object>> checkDb() {
-        String sql = "SELECT table_name FROM information_schema.tables WHERE table_schema = 'aitf'";
-        return jdbcTemplate.queryForList(sql);
+    public java.util.Map<String, Object> checkDb() {
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        
+        String paymentSql = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment'";
+        result.put("payment_columns", jdbcTemplate.queryForList(paymentSql));
+        
+        String methodSql = "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment_method'";
+        result.put("payment_method_columns", jdbcTemplate.queryForList(methodSql));
+        
+        String methodDataSql = "SELECT * FROM aitf.payment_method";
+        result.put("payment_method_data", jdbcTemplate.queryForList(methodDataSql));
+        
+        return result;
     }
 
     @PostMapping("/cancel-action")
