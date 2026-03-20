@@ -36,7 +36,7 @@ payment:
     cid: TC0ONETIME
     base-url: https://open-api.kakaopay.com
   toss:
-    # 토스페이먼츠 공식 문서 위젯 테스트 키
-    client-key: test_gck_EXyERnFQlnQpld2K0pZq3gwO8ZNj
-    secret-key: test_gsk_Z1aOwX7K8m2rYPAzM5yGvyQxzvNP
+    # 사용자 고유 API 개별 연동 키 복구
+    client-key: test_ck_5OWRapdA8dz6NYqNmQnBVo1zEqZK
+    secret-key: test_sk_jExPeJWYVQlDAZPpWbop349R5gvN
     base-url: https://api.tosspayments.com
