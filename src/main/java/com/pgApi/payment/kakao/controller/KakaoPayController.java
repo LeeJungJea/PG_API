@@ -121,7 +121,7 @@ public class KakaoPayController {
     @GetMapping("/check-db")
     @ResponseBody
     public java.util.List<java.util.Map<String, Object>> checkDb() {
-        String sql = "SELECT * FROM aitf.payment_method";
+        String sql = "SELECT table_name FROM information_schema.tables WHERE table_schema = 'aitf'";
         return jdbcTemplate.queryForList(sql);
     }
 
