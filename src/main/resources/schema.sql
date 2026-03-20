@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS aitf.payment (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 기존 테이블이 있을 경우 필드 누락 방지 (Idempotent)
+-- 기존 테이블이 있을 경우 필드 누락 방지 및 타입 변환 (Idempotent)
+ALTER TABLE IF EXISTS aitf.payment ALTER COLUMN order_id TYPE VARCHAR(100) USING order_id::text;
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS user_id VARCHAR(100);
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS amt BIGINT;
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
