@@ -42,11 +42,8 @@ COMMENT ON COLUMN aitf.payment.created_at IS '데이터 생성 시각';
 -- 3. payment_method 테이블 (결제 수단 기준 정보)
 CREATE TABLE IF NOT EXISTS aitf.payment_method (
     payment_method_id VARCHAR(50) PRIMARY KEY,
-    code VARCHAR(50),
-    method_name VARCHAR(100),
     payment_method_nm VARCHAR(100),
     is_active BOOLEAN DEFAULT TRUE,
-    is_deleted BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
