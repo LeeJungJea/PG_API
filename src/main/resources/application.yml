@@ -35,3 +35,7 @@ payment:
     secret-key: DEVBC0032987786E5FF226710C0CB54B4B16DD1F
     cid: TC0ONETIME
     base-url: https://open-api.kakaopay.com
+  toss:
+    client-key: test_ck_5OWRapdA8dz6NYqNmQnBVo1zEqZK
+    secret-key: test_sk_jExPeJWYVQlDAZPpWbop349R5gvN
+    base-url: https://api.tosspayments.com
