@@ -47,11 +47,12 @@ CREATE TABLE IF NOT EXISTS aitf.payment_method (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 기존 테이블이 있을 경우 필수 필드 확인 (Idempotent)
+-- 기존 테이블이 있을 경우 필드 누락 방지 및 불필요 컬럼 삭제 (Idempotent)
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
-ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS code VARCHAR(50);
-ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS method_name VARCHAR(100);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_nm VARCHAR(100);
+ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS code;
+ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS method_name;
+ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS is_deleted;
 
 -- 4. payment_method 테이블 주석
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
