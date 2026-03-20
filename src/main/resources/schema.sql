@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS aitf.payment_method (
     payment_method_id VARCHAR(50) PRIMARY KEY,
     code VARCHAR(50),
     method_name VARCHAR(100),
+    payment_method_nm VARCHAR(100),
     is_active BOOLEAN DEFAULT TRUE,
     is_deleted BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -53,12 +54,11 @@ CREATE TABLE IF NOT EXISTS aitf.payment_method (
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS code VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS method_name VARCHAR(100);
+ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_nm VARCHAR(100);
 
 -- 4. payment_method 테이블 주석
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
 COMMENT ON COLUMN aitf.payment_method.payment_method_id IS '결제 수단 식별자 (PK)';
-COMMENT ON COLUMN aitf.payment_method.code IS '결제 수단 코드 (예: kakao)';
-COMMENT ON COLUMN aitf.payment_method.method_name IS '결제 수단 표시 명칭';
+COMMENT ON COLUMN aitf.payment_method.payment_method_nm IS '결제 수단명 (추가)';
 COMMENT ON COLUMN aitf.payment_method.is_active IS '활성화 여부';
-COMMENT ON COLUMN aitf.payment_method.is_deleted IS '삭제 여부';
 COMMENT ON COLUMN aitf.payment_method.created_at IS '데이터 등록 시각';
