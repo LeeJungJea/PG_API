@@ -8,10 +8,11 @@ spring:
     active: local # 기본값은 로컬 환경
   sql:
     init:
-      mode: always # schema.sql을 항상 실행하도록 설정
+      mode: always
+      encoding: UTF-8
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://ep-bitter-sun-a44cor85.us-east-1.aws.neon.tech:5432/verceldb?currentSchema=aitf&sslmode=require
+    url: jdbc:postgresql://ep-bitter-sun-a44cor85.us-east-1.aws.neon.tech:5432/verceldb?currentSchema=aitf&sslmode=require&charSet=UTF-8
     username: default
     password: 1zGNCST4qeBh
   jpa:
