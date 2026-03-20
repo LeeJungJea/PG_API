@@ -58,7 +58,7 @@ public class KakaoPayService {
                     .orderId(orderId)
                     .userId(userId)
                     .amt((long) amount)
-                    .paymentMethodId("kakao") // 요청하신 대로 'kakao' 입력
+                    .paymentMethodId("kakaoPay") // 'kakaoPay'로 업데이트 (DB와 일치)
                     .paymentId(response.getTid()) // 승인 전 미리 tid 저장
                     .approvalUrl(approvalUrl)
                     .cancelUrl(cancelUrl)
