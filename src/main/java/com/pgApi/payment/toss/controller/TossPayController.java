@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -65,15 +64,17 @@ public class TossPayController {
      * 결제창 (Checkout Bridge Page)
      */
     @GetMapping("/checkout")
-    public String checkout(@RequestParam String orderId,
+    public RedirectView checkout(@RequestParam String orderId,
                            @RequestParam int amount,
-                           @RequestParam String orderName,
-                           Model model) {
-        model.addAttribute("clientKey", clientKey);
-        model.addAttribute("orderId", orderId);
-        model.addAttribute("amount", amount);
-        model.addAttribute("orderName", orderName);
-        return "payment/toss_checkout";
+                           @RequestParam String orderName) {
+        try {
+            String encodedOrderName = java.net.URLEncoder.encode(orderName, "UTF-8");
+            String url = String.format("/toss_checkout.html?clientKey=%s&orderId=%s&amount=%d&orderName=%s",
+                    clientKey, orderId, amount, encodedOrderName);
+            return new RedirectView(url);
+        } catch (Exception e) {
+            return new RedirectView("/test_result.html?status=FAIL&message=EncodingError");
+        }
     }
 
     /**
@@ -88,11 +89,16 @@ public class TossPayController {
         // Toss API 승인 호출
         Map<String, Object> confirmResult = tossPayService.confirmPayment(paymentKey, orderId, amount);
 
+        Payment payment = paymentRepository.findById(orderId).orElse(null);
+        String redirectUrl = (payment != null && payment.getApprovalUrl() != null && !payment.getApprovalUrl().isEmpty())
+                ? payment.getApprovalUrl() : "/test_result.html";
+
         if (confirmResult != null) {
-            // 가맹점 결과 페이지로 리다이렉트 (카카오페이와 유사한 방식)
-            return new RedirectView("http://localhost:3000/payment/result?pgId=tossPay&orderId=" + orderId + "&status=SUCCESS");
+            return new RedirectView(redirectUrl + "?pgId=tossPay&orderId=" + orderId + "&status=SUCCESS");
         } else {
-            return new RedirectView("http://localhost:3000/payment/result?pgId=tossPay&orderId=" + orderId + "&status=FAIL");
+            String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
+                    ? payment.getFailUrl() : "/test_result.html";
+            return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=FAIL");
         }
     }
 
@@ -104,7 +110,10 @@ public class TossPayController {
                              @RequestParam String message,
                              @RequestParam String orderId) {
         log.error("Toss pay fail: code={}, message={}, orderId={}", code, message, orderId);
-        return new RedirectView("http://localhost:3000/payment/result?pgId=tossPay&orderId=" + orderId + "&status=FAIL&message=" + message);
+        Payment payment = paymentRepository.findById(orderId).orElse(null);
+        String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
+                ? payment.getFailUrl() : "/test_result.html";
+        return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=FAIL&message=" + code);
     }
 
     /**
