@@ -29,11 +29,31 @@ COMMENT ON COLUMN aitf.payment.fail_url IS '실패 시 리다이렉트 URL';
 COMMENT ON COLUMN aitf.payment.created_at IS '데이터 생성 시각';
 
 -- 3. payment_method 테이블 확인 및 보완
+ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS code VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS method_name VARCHAR(100);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE;
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+-- 중복 ID 정리 및 PK 변경
+DO $$ 
+BEGIN 
+    -- 1. 기존 PK 제약 조건 삭제 (이름을 모를 경우를 대비하여 information_schema 조회)
+    IF EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
+        ALTER TABLE aitf.payment_method DROP CONSTRAINT IF EXISTS payment_method_pkey;
+    END IF;
+
+    -- 2. payment_methods_id (INT4) 컬럼 삭제 (존재할 경우)
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND column_name = 'payment_methods_id') THEN
+        ALTER TABLE aitf.payment_method DROP COLUMN payment_methods_id;
+    END IF;
+
+    -- 3. payment_method_id (VARCHAR)를 PK로 지정
+    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
+        ALTER TABLE aitf.payment_method ADD PRIMARY KEY (payment_method_id);
+    END IF;
+END $$;
 
 -- 4. payment_method 테이블 및 컬럼 주석 추가
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
