@@ -4,6 +4,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import com.pgApi.config.KakaoPayProperties;
 import com.pgApi.payment.kakao.model.*;
+import com.pgApi.payment.kakao.repository.PaymentRepository;
 import com.pgApi.utils.ApiUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
