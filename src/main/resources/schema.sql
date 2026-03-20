@@ -42,24 +42,10 @@ UPDATE aitf.payment_method SET payment_method_id = code WHERE payment_method_id 
 -- 중복 ID 정리 및 PK 변경
 ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS payment_methods_id;
 
-DO $$ 
-BEGIN 
-    -- 기존 PK 제약 조건 삭제 (이름을 모를 경우를 대비하여 information_schema 조회)
-    IF EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
-        EXECUTE (
-            'ALTER TABLE aitf.payment_method DROP CONSTRAINT ' || 
-            (SELECT constraint_name 
-             FROM information_schema.table_constraints 
-             WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY' 
-             LIMIT 1)
-        );
-    END IF;
-
-    -- payment_method_id (VARCHAR)를 PK로 지정
-    IF NOT EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE table_schema = 'aitf' AND table_name = 'payment_method' AND constraint_type = 'PRIMARY KEY') THEN
-        ALTER TABLE aitf.payment_method ADD PRIMARY KEY (payment_method_id);
-    END IF;
-END $$;
+-- 기존 PK 제약 조건 삭제 및 새로운 PK 지정
+-- (PostgreSQL의 기본 PK 명명 규칙인 {테이블명}_pkey를 사용합니다)
+ALTER TABLE IF EXISTS aitf.payment_method DROP CONSTRAINT IF EXISTS payment_method_pkey;
+ALTER TABLE IF EXISTS aitf.payment_method ADD PRIMARY KEY (payment_method_id);
 
 -- 4. payment_method 테이블 및 컬럼 주석 추가
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';

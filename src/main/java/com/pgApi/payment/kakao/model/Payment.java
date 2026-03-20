@@ -42,6 +42,18 @@ public class Payment {
     @Column(name = "fail_url", length = 500)
     private String failUrl;     // 실패 시 리다이렉트 URL
     
+    @Column(name = "status", length = 20)
+    private String status;      // 결제 상태 (READY, SUCCESS, FAIL, CANCEL)
+    
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt; // 결제 완료 시각
+    
+    @Column(name = "vat")
+    private Long vat;           // 부가세
+    
+    @Column(name = "fee")
+    private Long fee;           // 수수료
+    
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt; // 생성 시각
