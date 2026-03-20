@@ -16,11 +16,14 @@ spring:
     username: default
     password: 1zGNCST4qeBh
   jpa:
+    show-sql: true
     hibernate:
       ddl-auto: update # 기존 테이블에 컬럼 자동 추가
     properties:
       hibernate:
+        format_sql: true
         default_schema: aitf
+        dialect: org.hibernate.dialect.PostgreSQLDialect
   thymeleaf:
     enabled: false
 
