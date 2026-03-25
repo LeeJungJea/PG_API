@@ -10,9 +10,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.pgApi.payment.kakao.model.KakaoCancelResponse;
+import com.pgApi.payment.gateway.model.UnifiedCancelResponse;
 import java.util.HashMap;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -122,11 +125,22 @@ public class PaymentGatewayController {
         try {
             if ("kakaoPay".equals(paymentMethod)) {
                 // 카카오페이 취소
-                Object cancelResponse = kakaoPayService.cancel(paymentKey, cancelAmount);
+                KakaoCancelResponse cancelResponse = kakaoPayService.cancel(paymentKey, cancelAmount);
                 if (cancelResponse != null) {
                     payment.setStatus("CANCEL");
                     paymentRepository.save(payment);
-                    return ResponseEntity.ok(cancelResponse);
+                    
+                    UnifiedCancelResponse unifiedRes = UnifiedCancelResponse.builder()
+                            .orderId(cancelResponse.getPartnerOrderId())
+                            .paymentMethodId("kakaoPay")
+                            .status("CANCELED")
+                            .cancelAmount(cancelResponse.getApprovedCancelAmount().getTotal())
+                            .remainAmount(cancelResponse.getCancelAvailableAmount().getTotal())
+                            .canceledAt(cancelResponse.getCanceledAt() != null ? cancelResponse.getCanceledAt().toString() : null)
+                            .paymentId(cancelResponse.getTid())
+                            .build();
+
+                    return ResponseEntity.ok(unifiedRes);
                 } else {
                     return ResponseEntity.status(500).body("KakaoPay Cancel Failed");
                 }
@@ -137,7 +151,22 @@ public class PaymentGatewayController {
                 if (cancelResponse != null) {
                     payment.setStatus("CANCEL");
                     paymentRepository.save(payment);
-                    return ResponseEntity.ok(cancelResponse);
+                    
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> cancels = (List<Map<String, Object>>) cancelResponse.get("cancels");
+                    Map<String, Object> recentCancel = (cancels != null && !cancels.isEmpty()) ? cancels.get(cancels.size() - 1) : new HashMap<>();
+                    
+                    UnifiedCancelResponse unifiedRes = UnifiedCancelResponse.builder()
+                            .orderId((String) cancelResponse.get("orderId"))
+                            .paymentMethodId("tossPay")
+                            .status((String) cancelResponse.get("status"))
+                            .cancelAmount((Integer) recentCancel.get("cancelAmount"))
+                            .remainAmount((Integer) cancelResponse.get("balanceAmount"))
+                            .canceledAt((String) recentCancel.get("canceledAt"))
+                            .paymentId((String) cancelResponse.get("paymentKey"))
+                            .build();
+
+                    return ResponseEntity.ok(unifiedRes);
                 } else {
                      return ResponseEntity.status(500).body("TossPay Cancel Failed");
                 }
