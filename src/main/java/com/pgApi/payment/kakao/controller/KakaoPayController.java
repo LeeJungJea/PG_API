@@ -83,9 +83,6 @@ public class KakaoPayController {
                     .queryParam("status", payment.getStatus())
                     .queryParam("approvalAt", payment.getApprovalAt())
                     .queryParam("createdAt", payment.getCreatedAt())
-                    .queryParam("approvalUrl", payment.getApprovalUrl())
-                    .queryParam("cancelUrl", payment.getCancelUrl())
-                    .queryParam("failUrl", payment.getFailUrl())
                     .toUriString();
         } catch (Exception e) {
             log.error("Final approval failed: {}", e.getMessage());

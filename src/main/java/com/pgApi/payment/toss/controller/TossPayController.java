@@ -116,9 +116,6 @@ public class TossPayController {
                     .queryParam("status", payment.getStatus())
                     .queryParam("approvalAt", payment.getApprovalAt())
                     .queryParam("createdAt", payment.getCreatedAt())
-                    .queryParam("approvalUrl", payment.getApprovalUrl())
-                    .queryParam("cancelUrl", payment.getCancelUrl())
-                    .queryParam("failUrl", payment.getFailUrl())
                     .toUriString());
         } else {
             // 승인 실패 시 APPR FAIL 상태로 업데이트
