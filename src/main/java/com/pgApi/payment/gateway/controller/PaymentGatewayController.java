@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -72,6 +73,7 @@ public class PaymentGatewayController {
                         .approvalUrl(approvalUrl)
                         .cancelUrl(cancelUrl)
                         .failUrl(failUrl)
+                        .createdAt(LocalDateTime.now()) // 수동 타임스탬프 설정
                         .build();
                 paymentRepository.save(payment);
 

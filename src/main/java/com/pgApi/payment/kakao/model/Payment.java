@@ -48,7 +48,6 @@ public class Payment {
     @Column(name = "approval_at")
     private LocalDateTime approvalAt; // 결제 승인 일시
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt; // 생성 시각
 }

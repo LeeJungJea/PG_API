@@ -1,6 +1,7 @@
 package com.pgApi.payment.kakao.service;
 
 import java.util.Map;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import com.pgApi.config.KakaoPayProperties;
 import com.pgApi.payment.kakao.model.*;
@@ -64,6 +65,7 @@ public class KakaoPayService {
                     .approvalUrl(approvalUrl)
                     .cancelUrl(cancelUrl)
                     .failUrl(failUrl)
+                    .createdAt(LocalDateTime.now()) // 수동 타임스탬프 설정
                     .build();
             
             paymentRepository.save(payment);
