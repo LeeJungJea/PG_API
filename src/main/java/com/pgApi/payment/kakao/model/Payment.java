@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * 결제 정보 엔티티 (기존 payment 테이블 통합)
  */
 @Entity
-@Table(name = "payment", schema = "aitf")
+@Table(name = "payment")
 @Getter
 @Setter
 @Builder
