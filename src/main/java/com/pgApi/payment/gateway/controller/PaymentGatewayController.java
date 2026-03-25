@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 
@@ -73,7 +74,7 @@ public class PaymentGatewayController {
                         .approvalUrl(approvalUrl)
                         .cancelUrl(cancelUrl)
                         .failUrl(failUrl)
-                        .createdAt(LocalDateTime.now()) // 수동 타임스탬프 설정
+                        .createdAt(LocalDateTime.now(ZoneId.of("Asia/Seoul"))) // KST 강제 지정
                         .build();
                 paymentRepository.save(payment);
 

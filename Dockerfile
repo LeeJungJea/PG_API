@@ -14,4 +14,4 @@ RUN gradle clean build -x test
 EXPOSE 8080
 
 # 실행 (jar 또는 war 모두 대응하되 jar 우선)
-CMD sh -c "java -jar /app/build/libs/pg_api-0.0.1.jar || java -jar /app/build/libs/pg_api-0.0.1.war"
+CMD sh -c "java -Duser.timezone=Asia/Seoul -jar /app/build/libs/pg_api-0.0.1.jar || java -Duser.timezone=Asia/Seoul -jar /app/build/libs/pg_api-0.0.1.war"
