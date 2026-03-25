@@ -147,4 +147,29 @@ public class PaymentGatewayController {
             return ResponseEntity.status(500).body("Cancel Error: " + e.getMessage());
         }
     }
+
+    /**
+     * 통합 결제 상태 조회
+     */
+    @GetMapping("/status/{orderId}")
+    public ResponseEntity<?> getStatus(@PathVariable String orderId) {
+        log.info("Unified Pay Status Inquiry: orderId={}", orderId);
+        
+        Payment payment = paymentRepository.findById(orderId).orElse(null);
+        if (payment == null) {
+            return ResponseEntity.status(404).body("Order not found: " + orderId);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("orderId", payment.getOrderId());
+        result.put("userId", payment.getUserId());
+        result.put("amount", payment.getAmt());
+        result.put("status", payment.getStatus());
+        result.put("paymentMethodId", payment.getPaymentMethodId());
+        result.put("paymentId", payment.getPaymentId()); // tid or paymentKey
+        result.put("createdAt", payment.getCreatedAt());
+        result.put("approvalAt", payment.getApprovalAt());
+
+        return ResponseEntity.ok(result);
+    }
 }

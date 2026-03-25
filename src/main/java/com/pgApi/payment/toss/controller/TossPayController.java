@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -85,20 +86,46 @@ public class TossPayController {
                                 @RequestParam String orderId,
                                 @RequestParam String amount) {
         log.info("Toss success redirect: paymentKey={}, orderId={}", paymentKey, orderId);
+        
+        // 인증 후 콜백 진입 시 AUTH 상태로 업데이트
+        Payment payment = paymentRepository.findById(orderId).orElse(null);
+        if (payment != null) {
+            payment.setStatus("AUTH");
+            paymentRepository.save(payment);
+        }
 
         // Toss API 승인 호출
         Map<String, Object> confirmResult = tossPayService.confirmPayment(paymentKey, orderId, amount);
 
-        Payment payment = paymentRepository.findById(orderId).orElse(null);
         String redirectUrl = (payment != null && payment.getApprovalUrl() != null && !payment.getApprovalUrl().isEmpty())
                 ? payment.getApprovalUrl() : "/test_result.html";
 
         if (confirmResult != null) {
-            return new RedirectView(redirectUrl + "?pgId=tossPay&orderId=" + orderId + "&amount=" + amount + "&status=SUCCESS");
+            // 승인 후 최신 상태 조회를 위해 리프레시
+            payment = paymentRepository.findById(orderId).orElse(payment);
+            return new RedirectView(UriComponentsBuilder.fromUriString(redirectUrl)
+                    .queryParam("pgId", "tossPay")
+                    .queryParam("orderId", payment.getOrderId())
+                    .queryParam("userId", payment.getUserId())
+                    .queryParam("amt", payment.getAmt())
+                    .queryParam("paymentMethodId", payment.getPaymentMethodId())
+                    .queryParam("paymentId", payment.getPaymentId())
+                    .queryParam("status", payment.getStatus())
+                    .queryParam("approvalAt", payment.getApprovalAt())
+                    .queryParam("createdAt", payment.getCreatedAt())
+                    .queryParam("approvalUrl", payment.getApprovalUrl())
+                    .queryParam("cancelUrl", payment.getCancelUrl())
+                    .queryParam("failUrl", payment.getFailUrl())
+                    .toUriString());
         } else {
+            // 승인 실패 시 APPR FAIL 상태로 업데이트
+            if (payment != null) {
+                payment.setStatus("APPR FAIL");
+                paymentRepository.save(payment);
+            }
             String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
                     ? payment.getFailUrl() : "/test_result.html";
-            return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=FAIL");
+            return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=APPR FAIL");
         }
     }
 
@@ -113,12 +140,18 @@ public class TossPayController {
         Payment payment = paymentRepository.findById(orderId).orElse(null);
         // DB에 FAIL 상태 저장
         if (payment != null) {
-            payment.setStatus("FAIL");
+            payment.setStatus("AUTH FAIL"); // FAIL -> AUTH FAIL
             paymentRepository.save(payment);
         }
         String failUrl = (payment != null && payment.getFailUrl() != null && !payment.getFailUrl().isEmpty())
                 ? payment.getFailUrl() : "/test_result.html";
-        return new RedirectView(failUrl + "?pgId=tossPay&orderId=" + orderId + "&status=FAIL&message=" + code);
+        return new RedirectView(UriComponentsBuilder.fromUriString(failUrl)
+                .queryParam("pgId", "tossPay")
+                .queryParam("orderId", payment != null ? payment.getOrderId() : orderId)
+                .queryParam("status", "AUTH FAIL")
+                .queryParam("userId", payment != null ? payment.getUserId() : "")
+                .queryParam("message", code)
+                .toUriString());
     }
 
     /**

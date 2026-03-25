@@ -60,6 +60,7 @@ public class KakaoPayService {
                     .amt((long) amount)
                     .paymentMethodId("kakaoPay") // 'kakaoPay'로 업데이트 (DB와 일치)
                     .paymentId(response.getTid()) // 승인 전 미리 tid 저장
+                    .status("READY")             // 초기 상태 READY 설정
                     .approvalUrl(approvalUrl)
                     .cancelUrl(cancelUrl)
                     .failUrl(failUrl)
@@ -99,11 +100,15 @@ public class KakaoPayService {
         KakaoApproveResponse response = apiUtils.postJson(url, headers, request, KakaoApproveResponse.class);
         
         if (response != null) {
-            payment.setStatus("SUCCESS");
+            payment.setStatus("APPROVAL"); // SUCCESS -> APPROVAL
             payment.setPaymentId(response.getTid());
             if (response.getAmount() != null) {
-                payment.setVat((long) response.getAmount().getVat());
-                // fee mapping if available in response. KakaoPay might not return fee directly in Amount
+                // vat, fee fields removed from DB and Entity
+            }
+            if (response.getApprovedAt() != null) {
+                payment.setApprovalAt(response.getApprovedAt().toInstant()
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDateTime());
             }
             paymentRepository.save(payment);
             log.info("Payment approved and updated in DB: orderId={}, tid={}", orderId, response.getTid());

@@ -52,11 +52,11 @@
         const cancelBtn = document.getElementById('cancelBtn');
 
         container.className = 'result-container ' + status;
-        statusText.innerText = '결제 ' + (status === 'SUCCESS' ? '성공' : (status === 'CANCEL' ? '취소' : '실패'));
-        icon.innerText = (status === 'SUCCESS' ? '✅' : (status === 'CANCEL' ? '🌕' : '❌'));
+        statusText.innerText = '결제 ' + (status === 'APPROVAL' || status === 'SUCCESS' ? '성공' : (status === 'CANCEL' ? '취소' : '실패'));
+        icon.innerText = (status === 'APPROVAL' || status === 'SUCCESS' ? '✅' : (status === 'CANCEL' ? '🌕' : '❌'));
 
         // 성공한 경우 PG사에 따라 취소 버튼 표시
-        if (status === 'SUCCESS') {
+        if (status === 'APPROVAL' || status === 'SUCCESS') {
             if (pgId === 'kakaoPay' && tid && amount) {
                 cancelBtn.style.display = 'inline-block';
             } else if (pgId === 'tossPay' && orderId) {
@@ -64,13 +64,20 @@
             }
         }
 
-        let detailsHtml = '';
+        let detailsHtml = '<table style="width:100%; border-collapse: collapse; margin-top: 10px;">';
         urlParams.forEach((value, key) => {
-            detailsHtml += `<p><span>${key}</span> ${value}</p>`;
+            if (key !== 'pgId' && key !== 'status') {
+                detailsHtml += `
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 10px 5px; font-weight: bold; color: #666; width: 150px;">${key}</td>
+                    <td style="padding: 10px 5px; color: #333; word-break: break-all;">${value}</td>
+                </tr>`;
+            }
         });
+        detailsHtml += '</table>';
         details.innerHTML = detailsHtml;
 
-        if (status === 'FAIL' && urlParams.get('message')) {
+        if (urlParams.get('message')) {
             document.getElementById('msgText').innerText = urlParams.get('message');
         }
 

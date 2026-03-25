@@ -8,7 +8,7 @@ spring:
     active: local # 기본값은 로컬 환경
   sql:
     init:
-      mode: always
+      mode: never #always -> never (스키마 고정)
       encoding: UTF-8
   datasource:
     driver-class-name: org.postgresql.Driver
@@ -18,7 +18,7 @@ spring:
   jpa:
     show-sql: true
     hibernate:
-      ddl-auto: update # 기존 테이블에 컬럼 자동 추가
+      ddl-auto: none #update -> none (컬럼 재생성 방지)
     properties:
       hibernate:
         format_sql: true

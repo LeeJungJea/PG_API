@@ -58,6 +58,12 @@ public class KakaoPayController {
         log.info("Step 2: Approved by user. Token recived for Order: {}", orderId);
         
         Payment payment = kakaoPayService.getTransactionInfo(orderId);
+        // 인증 후 콜백 진입 시 AUTH 상태로 즉시 업데이트
+        if (payment != null) {
+            payment.setStatus("AUTH");
+            paymentRepository.save(payment);
+        }
+
         // 클라이언트 URL이 없으면 테스트 결과 페이지로 기본값 설정
         String clientBaseUrl = (payment != null && payment.getApprovalUrl() != null) 
                                 ? payment.getApprovalUrl() : "/test_result.html";
@@ -66,25 +72,32 @@ public class KakaoPayController {
             // 카카오 승인 API 호출
             KakaoApproveResponse response = kakaoPayService.approve(orderId, pgToken);
             
-            // 클라이언트 리다이렉트 주소 구성 (표준 파라미터 포함)
+            // 클라이언트 리다이렉트 주소 구성 (모든 컬럼 포함)
             return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                     .queryParam("pgId", "kakaoPay")
-                    .queryParam("status", "SUCCESS")
-                    .queryParam("tid", response.getTid())
-                    .queryParam("orderId", response.getPartnerOrderId())
-                    .queryParam("amount", response.getAmount().getTotal())
+                    .queryParam("orderId", payment.getOrderId())
+                    .queryParam("userId", payment.getUserId())
+                    .queryParam("amt", payment.getAmt())
+                    .queryParam("paymentMethodId", payment.getPaymentMethodId())
+                    .queryParam("paymentId", payment.getPaymentId())
+                    .queryParam("status", payment.getStatus())
+                    .queryParam("approvalAt", payment.getApprovalAt())
+                    .queryParam("createdAt", payment.getCreatedAt())
+                    .queryParam("approvalUrl", payment.getApprovalUrl())
+                    .queryParam("cancelUrl", payment.getCancelUrl())
+                    .queryParam("failUrl", payment.getFailUrl())
                     .toUriString();
         } catch (Exception e) {
             log.error("Final approval failed: {}", e.getMessage());
             // DB에 FAIL 상태 저장
             Payment failPayment = kakaoPayService.getTransactionInfo(orderId);
             if (failPayment != null) {
-                failPayment.setStatus("FAIL");
+                failPayment.setStatus("APPR FAIL"); // FAIL -> APPR FAIL
                 paymentRepository.save(failPayment);
             }
             return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                     .queryParam("pgId", "kakaoPay")
-                    .queryParam("status", "FAIL")
+                    .queryParam("status", "APPR FAIL") // FAIL -> APPR FAIL
                     .queryParam("message", e.getMessage())
                     .toUriString();
         }
@@ -106,8 +119,10 @@ public class KakaoPayController {
         }
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakaoPay")
+                .queryParam("orderId", payment != null ? payment.getOrderId() : orderId)
                 .queryParam("status", "CANCEL")
-                .queryParam("orderId", orderId)
+                .queryParam("userId", payment != null ? payment.getUserId() : "")
+                .queryParam("amt", payment != null ? payment.getAmt() : 0)
                 .toUriString();
     }
 
@@ -120,15 +135,16 @@ public class KakaoPayController {
         Payment payment = kakaoPayService.getTransactionInfo(orderId);
         String clientBaseUrl = (payment != null && payment.getFailUrl() != null) 
                                 ? payment.getFailUrl() : "/test_result.html";
-        // DB에 FAIL 상태 저장
+        // DB에 AUTH FAIL 상태 저장
         if (payment != null) {
-            payment.setStatus("FAIL");
+            payment.setStatus("AUTH FAIL"); // FAIL -> AUTH FAIL
             paymentRepository.save(payment);
         }
         return "redirect:" + UriComponentsBuilder.fromUriString(clientBaseUrl)
                 .queryParam("pgId", "kakaoPay")
-                .queryParam("status", "FAIL")
-                .queryParam("orderId", orderId)
+                .queryParam("orderId", payment != null ? payment.getOrderId() : orderId)
+                .queryParam("status", "AUTH FAIL")
+                .queryParam("userId", payment != null ? payment.getUserId() : "")
                 .toUriString();
     }
 
@@ -165,6 +181,19 @@ public class KakaoPayController {
     @PostMapping("/cancel-action")
     @ResponseBody
     public KakaoCancelResponse cancelAction(@RequestParam String tid, @RequestParam int amount) {
-        return kakaoPayService.cancel(tid, amount);
+        KakaoCancelResponse response = kakaoPayService.cancel(tid, amount);
+        if (response != null) {
+            // tid로 주문 찾기 (또는 별도 매핑 필요하나, 여기서는 order_id를 알 수 없으므로 tid로 조회하는 로직 필요)
+            // 현재 구조상 tid로 조회하는 메서드가 없으므로, Repository에 추가하거나
+            // 결제 취소 시 order_id를 넘겨받도록 수정해야 함.
+            // 하지만 카카오 응답에 partner_order_id(우리의 orderId)가 포함되어 있음.
+            String orderId = response.getPartnerOrderId();
+            Payment payment = paymentRepository.findById(orderId).orElse(null);
+            if (payment != null) {
+                payment.setStatus("CANCEL");
+                paymentRepository.save(payment);
+            }
+        }
+        return response;
     }
 }

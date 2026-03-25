@@ -63,8 +63,12 @@ public class TossPayService {
                 Optional<Payment> optionalPayment = paymentRepository.findById(orderId);
                 if (optionalPayment.isPresent()) {
                     Payment payment = optionalPayment.get();
-                    payment.setStatus("SUCCESS");
+                    payment.setStatus("APPROVAL"); // SUCCESS -> APPROVAL
                     payment.setPaymentId(paymentKey); // Toss의 paymentKey를 payment_id에 저장
+                    String approvedAtStr = (String) response.getBody().get("approvedAt");
+                    if (approvedAtStr != null) {
+                        payment.setApprovalAt(java.time.OffsetDateTime.parse(approvedAtStr).toLocalDateTime());
+                    }
                     paymentRepository.saveAndFlush(payment);
                     log.info("Toss payment confirmed and saved: orderId={}, paymentKey={}", orderId, paymentKey);
                 } else {

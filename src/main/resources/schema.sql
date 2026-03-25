@@ -8,9 +8,7 @@ CREATE TABLE IF NOT EXISTS aitf.payment (
     payment_method_id VARCHAR(50),
     payment_id VARCHAR(100),
     status VARCHAR(20),
-    paid_at TIMESTAMP,
-    vat BIGINT,
-    fee BIGINT,
+    approval_at TIMESTAMP,
     approval_url VARCHAR(500),
     cancel_url VARCHAR(500),
     fail_url VARCHAR(500),
@@ -24,9 +22,7 @@ ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS amt BIGINT;
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_method_id VARCHAR(50);
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS payment_id VARCHAR(100);
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS status VARCHAR(20);
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP;
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS vat BIGINT;
-ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS fee BIGINT;
+ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS approval_at TIMESTAMP;
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS approval_url VARCHAR(500);
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS cancel_url VARCHAR(500);
 ALTER TABLE IF EXISTS aitf.payment ADD COLUMN IF NOT EXISTS fail_url VARCHAR(500);
@@ -40,9 +36,7 @@ COMMENT ON COLUMN aitf.payment.amt IS '결제 금액';
 COMMENT ON COLUMN aitf.payment.payment_method_id IS '결제 수단 식별자 (예: kakao)';
 COMMENT ON COLUMN aitf.payment.payment_id IS '외부 결제 고유 번호 (카카오 TID 등)';
 COMMENT ON COLUMN aitf.payment.status IS '결제 상태 (READY, SUCCESS, FAIL, CANCEL)';
-COMMENT ON COLUMN aitf.payment.paid_at IS '결제 완료 시각';
-COMMENT ON COLUMN aitf.payment.vat IS '부가세';
-COMMENT ON COLUMN aitf.payment.fee IS '수수료';
+COMMENT ON COLUMN aitf.payment.approval_at IS '결제 승인 일시';
 COMMENT ON COLUMN aitf.payment.approval_url IS '성공 시 리다이렉트 URL';
 COMMENT ON COLUMN aitf.payment.cancel_url IS '취소 시 리다이렉트 URL';
 COMMENT ON COLUMN aitf.payment.fail_url IS '실패 시 리다이렉트 URL';
@@ -61,9 +55,7 @@ ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_metho
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS payment_method_nm VARCHAR(100);
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
 ALTER TABLE IF EXISTS aitf.payment_method ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS code;
-ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS method_name;
-ALTER TABLE IF EXISTS aitf.payment_method DROP COLUMN IF EXISTS is_deleted;
+
 
 -- 4. payment_method 테이블 주석
 COMMENT ON TABLE aitf.payment_method IS '결제 수단 기준 정보 테이블';
